@@ -1,0 +1,477 @@
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Employee Tasks";
+    var apiBaseUrl = ViewBag.ApiBaseUrl ?? "https://localhost:7148";
+}
+
+<style>
+    .task-avatar-fallback {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.9rem;
+        background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+        color: #1d4ed8;
+        text-transform: uppercase;
+        border: 2px solid #ffffff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .task-desc-truncate {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        max-width: 320px;
+        color: #64748b;
+        font-size: 0.85rem;
+        line-height: 1.4;
+    }
+
+    .task-title-link:hover {
+        color: var(--dash-primary-blue) !important;
+    }
+
+    /* Info cards inside modal */
+    .emp-info-card {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1rem 1.15rem;
+        margin-bottom: 1rem;
+    }
+    .emp-info-card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 700;
+        font-size: 0.85rem;
+        color: #334155;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 0.75rem;
+        border-bottom: 1px dashed #cbd5e1;
+        padding-bottom: 0.45rem;
+    }
+    .emp-info-card-header i {
+        color: var(--dash-primary-blue);
+        font-size: 1rem;
+    }
+    .emp-label-val {
+        margin-bottom: 0.5rem;
+    }
+    .emp-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        display: block;
+        margin-bottom: 2px;
+    }
+    .emp-value {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    /* Card Footer & Pagination matching modern entries design */
+    .dash-card-footer {
+        padding: 1rem 1.5rem;
+        background-color: #ffffff;
+        border-top: 1px solid #f1f5f9;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        position: relative;
+        z-index: 10;
+    }
+
+    .dash-card-footer .table-count-text {
+        font-size: 0.86rem;
+        color: #64748b;
+        font-weight: 400;
+        letter-spacing: -0.01em;
+    }
+
+    .pagination-custom {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        list-style: none !important;
+        position: relative;
+        z-index: 11;
+        user-select: none;
+    }
+
+    .pagination-custom,
+    .pagination-custom .page-item,
+    .pagination-custom .page-link,
+    .pagination-custom button {
+        cursor: pointer !important;
+    }
+
+    .pagination-custom .page-item {
+        margin: 0 !important;
+        padding: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        min-height: 34px !important;
+        border-radius: 6px !important;
+        position: relative;
+        cursor: pointer !important;
+        box-sizing: border-box !important;
+    }
+
+    .pagination-custom .page-link {
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        min-height: 34px !important;
+        max-width: 34px !important;
+        max-height: 34px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: #556271;
+        background-color: #eaedf1;
+        border: none !important;
+        border-radius: 6px !important;
+        text-decoration: none;
+        transition: all 0.15s ease-in-out;
+        cursor: pointer !important;
+        box-sizing: border-box !important;
+        outline: none !important;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .pagination-custom .page-link * {
+        pointer-events: none;
+    }
+
+    .pagination-custom .page-item:not(.active):not(.disabled):hover .page-link,
+    .pagination-custom .page-link:hover {
+        background-color: #dfe3e8;
+        color: #1e293b;
+        cursor: pointer !important;
+    }
+
+    .pagination-custom .page-link:focus,
+    .pagination-custom .page-link:active {
+        box-shadow: none !important;
+        outline: none !important;
+    }
+
+    .pagination-custom .page-item.active .page-link {
+        background-color: #1e60ff !important;
+        border-color: #1e60ff !important;
+        color: #ffffff !important;
+        font-weight: 600;
+        box-shadow: 0 1px 3px rgba(30, 96, 255, 0.35);
+        cursor: pointer !important;
+    }
+
+    .pagination-custom .page-item.active .page-link:hover {
+        background-color: #1a56e6 !important;
+        cursor: pointer !important;
+    }
+
+    .pagination-custom .page-item.disabled,
+    .pagination-custom .page-item.disabled .page-link,
+    .pagination-custom .page-item.disabled button {
+        background-color: #eaedf1 !important;
+        color: #9aa5b1 !important;
+        cursor: not-allowed !important;
+        opacity: 0.75;
+    }
+
+    .pagination-custom .page-link i {
+        font-size: 0.82rem;
+        line-height: 1;
+        pointer-events: none;
+    }
+
+    .dash-toast-container {
+        pointer-events: none !important;
+    }
+    .dash-toast.show {
+        pointer-events: auto !important;
+    }
+</style>
+
+<!-- Page Root Container -->
+<div class="employee-tasks-page-wrapper" id="employeeTasksPageContainer" data-api-base-url="@apiBaseUrl">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="dash-breadcrumb">
+        <a asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+        <span class="separator"><i class="bi bi-chevron-right"></i></span>
+        <span>Employee</span>
+        <span class="separator"><i class="bi bi-chevron-right"></i></span>
+        <span class="current">Tasks</span>
+    </nav>
+
+    <!-- Page Heading Area -->
+    <div class="dashboard-heading-area d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <h1 class="dashboard-title">Employee Tasks</h1>
+            <p class="dashboard-subtitle">View assigned employee tasks, schedules, and task details.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <!-- Refresh Button -->
+            <button type="button" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 shadow-sm" id="btnRefreshTasks" title="Reload employee tasks from API">
+                <i class="bi bi-arrow-clockwise refresh-icon"></i>
+                <span class="fw-semibold">Refresh</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Table Card -->
+    <div class="dash-table-card">
+
+        <!-- Card Header Toolbar -->
+        <div class="dash-card-header">
+            <div class="dash-card-header-left">
+                <div class="dash-header-icon">
+                    <i class="bi bi-list-task"></i>
+                </div>
+                <div>
+                    <h2 class="dash-card-title">Task Records</h2>
+                    <p class="dash-card-subtitle">Assigned employee tasks and scheduled activities</p>
+                </div>
+            </div>
+
+            <!-- Toolbar Controls: Search & Page Size -->
+            <div class="dash-toolbar-controls">
+                <!-- Search Input with Clear Button -->
+                <div class="dash-search-group">
+                    <i class="bi bi-search dash-search-icon"></i>
+                    <input type="text"
+                           class="dash-search-input"
+                           id="taskSearchInput"
+                           placeholder="Search by employee, title..."
+                           autocomplete="off" />
+                    <button type="button" class="dash-search-clear" id="taskSearchClear" title="Clear search">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Page Size Selector -->
+                <div class="d-flex align-items-center gap-2">
+                    <label for="taskPageSizeSelect" class="small text-muted text-nowrap d-none d-sm-inline">Show:</label>
+                    <select id="taskPageSizeSelect" class="form-select form-select-sm" style="width: 80px; border-radius: 8px;">
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table Responsive Container -->
+        <div class="table-responsive dash-table-responsive">
+            <table class="table dash-custom-table" id="taskTable">
+                <thead>
+                    <tr>
+                        <th style="width: 75px;"># ID</th>
+                        <th style="min-width: 200px;">Employee</th>
+                        <th style="min-width: 170px;">Title</th>
+                        <th style="min-width: 240px;">Description</th>
+                        <th style="min-width: 165px;">Scheduled On</th>
+                        <th style="min-width: 110px;">Status</th>
+                        <th class="text-end" style="width: 85px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="taskTableBody">
+                    <!-- Dynamic Rows Populated via tasks.js -->
+                </tbody>
+            </table>
+
+            <!-- Loading State Display -->
+            <div id="taskLoadingState" class="dash-table-state-box">
+                <div class="dash-state-icon-circle icon-loading">
+                    <div class="spinner-border text-primary" role="status" style="width: 2rem; height: 2rem;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+                <h3 class="dash-state-title">Loading Tasks...</h3>
+                <p class="dash-state-desc">Connecting to the server and retrieving employee task records.</p>
+            </div>
+
+            <!-- Empty State Display -->
+            <div id="taskEmptyState" class="dash-table-state-box d-none">
+                <div class="dash-state-icon-circle icon-empty">
+                    <i class="bi bi-list-task"></i>
+                </div>
+                <h3 class="dash-state-title">No Tasks Found</h3>
+                <p class="dash-state-desc">There are currently no employee task records available in the system.</p>
+            </div>
+
+            <!-- No Search Results State -->
+            <div id="taskNoResultsState" class="dash-table-state-box d-none">
+                <div class="dash-state-icon-circle icon-empty">
+                    <i class="bi bi-search"></i>
+                </div>
+                <h3 class="dash-state-title">No Matching Tasks</h3>
+                <p class="dash-state-desc">No task records matched your search query. Try another keyword or clear search.</p>
+            </div>
+
+            <!-- Error State Display -->
+            <div id="taskErrorState" class="dash-table-state-box d-none">
+                <div class="dash-state-icon-circle icon-error">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+                <h3 class="dash-state-title">Unable to Retrieve Tasks</h3>
+                <p class="dash-state-desc" id="taskErrorMessageText">An unexpected error occurred while communicating with the server.</p>
+                <button type="button" class="btn btn-outline-danger btn-sm rounded-3 px-3 py-2 mt-2" id="btnRetryTasks">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Try Again
+                </button>
+            </div>
+        </div>
+
+        <!-- Card Footer Toolbar with Pagination -->
+        <div class="dash-card-footer">
+            <div class="d-flex align-items-center">
+                <span id="taskTableCountSummary" class="table-count-text">Showing 0 to 0 of 0 entries</span>
+            </div>
+            <nav id="taskPaginationNav" aria-label="Employee tasks navigation">
+                <ul class="pagination pagination-custom mb-0" id="taskPaginationUl">
+                    <!-- Populated via tasks.js -->
+                </ul>
+            </nav>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Task Preview Details Modal -->
+<div class="modal fade" id="taskDetailModal" tabindex="-1" aria-labelledby="modalTaskTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content brand-modal-content border-0">
+            <!-- Modal Header -->
+            <div class="modal-header brand-modal-header d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary p-2">
+                        <i class="bi bi-clipboard2-check-fill fs-5"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark m-0 d-flex align-items-center gap-2">
+                            <span id="modalTaskTitle">Task Details</span>
+                            <span class="dash-id-badge" id="modalTaskId">#0</span>
+                        </h5>
+                        <small class="text-muted" id="modalTaskEmployeeSub">Assigned Employee</small>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span id="modalTaskStatusBadge"></span>
+                    <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="modal-body brand-modal-body p-4">
+                <!-- 1. Assignment & Schedule -->
+                <div class="emp-info-card">
+                    <div class="emp-info-card-header">
+                        <i class="bi bi-person-badge-fill"></i>
+                        <span>Assignment &amp; Schedule</span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-sm-6 emp-label-val">
+                            <span class="emp-label">Employee Name</span>
+                            <span class="emp-value" id="modalEmployeeName">—</span>
+                        </div>
+                        <div class="col-sm-3 emp-label-val">
+                            <span class="emp-label">Employee ID</span>
+                            <span class="emp-value" id="modalEmployeeId">—</span>
+                        </div>
+                        <div class="col-sm-3 emp-label-val">
+                            <span class="emp-label">Status</span>
+                            <span class="emp-value" id="modalStatusText">—</span>
+                        </div>
+                        <div class="col-sm-6 emp-label-val">
+                            <span class="emp-label">Scheduled On</span>
+                            <span class="emp-value text-primary" id="modalScheduledOn">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Task Content -->
+                <div class="emp-info-card">
+                    <div class="emp-info-card-header">
+                        <i class="bi bi-card-text"></i>
+                        <span>Task Information</span>
+                    </div>
+                    <div class="emp-label-val mb-3">
+                        <span class="emp-label">Title</span>
+                        <span class="emp-value d-block" id="modalTaskTitleBody">—</span>
+                    </div>
+                    <div class="emp-label-val mb-0">
+                        <span class="emp-label">Description</span>
+                        <div class="p-3 bg-white border rounded-3 text-dark small" id="modalTaskDescription" style="white-space: pre-wrap; line-height: 1.55;">—</div>
+                    </div>
+                </div>
+
+                <!-- 3. System Metadata -->
+                <div class="emp-info-card mb-0">
+                    <div class="emp-info-card-header">
+                        <i class="bi bi-clock-history"></i>
+                        <span>Audit Information</span>
+                    </div>
+                    <div class="row g-2 small text-muted">
+                        <div class="col-sm-6">
+                            <span><i class="bi bi-clock me-1"></i>Created On: <strong class="text-dark" id="modalTaskCreatedOn">—</strong></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <span><i class="bi bi-pencil me-1"></i>Updated On: <strong class="text-dark" id="modalTaskUpdatedOn">—</strong></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <span><i class="bi bi-person me-1"></i>Created By: <strong class="text-dark" id="modalTaskCreatedBy">—</strong></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <span><i class="bi bi-person-check me-1"></i>Updated By: <strong class="text-dark" id="modalTaskUpdatedBy">—</strong></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="modal-footer bg-light border-top px-4 py-3 d-flex justify-content-end">
+                <button type="button" class="btn btn-secondary btn-sm rounded-3 px-4 py-2" data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Floating Toast Notification Container -->
+<div class="dash-toast-container">
+    <div class="dash-toast" id="dashToast" role="alert" aria-live="assertive" aria-atomic="true">
+        <i class="bi bi-check-circle-fill dash-toast-icon"></i>
+        <span id="dashToastMessage">Action completed successfully.</span>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/employee/tasks.js" asp-append-version="true"></script>
+}

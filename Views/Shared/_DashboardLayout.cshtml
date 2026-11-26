@@ -177,6 +177,12 @@
                                 <span>Tracking</span>
                             </a>
                         </li>
+                        <li class="submenu-item @(isEmployeeActive && string.Equals(currentAction, "Tasks", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                            <a asp-controller="Employee" asp-action="Tasks" class="submenu-link">
+                                <i class="bi bi-list-task submenu-icon"></i>
+                                <span>Tasks</span>
+                            </a>
+                        </li>
                     </ul>
                 </div>
             </li>
