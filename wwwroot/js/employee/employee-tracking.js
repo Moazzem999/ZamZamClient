@@ -708,7 +708,7 @@ $(function () {
                 $historyPaginationUl.append(`<li class="page-item disabled"><span class="page-link">&hellip;</span></li>`);
             }
             $historyPaginationUl.append(`
-                <li class="page-item" data-page="${currentHistoryTotalPages}" title="Page ${currentTotalPages}"><button type="button" class="page-link" data-page="${currentHistoryTotalPages}">${currentHistoryTotalPages}</button></li>
+                <li class="page-item" data-page="${currentHistoryTotalPages}" title="Page ${currentHistoryTotalPages}"><button type="button" class="page-link" data-page="${currentHistoryTotalPages}">${currentHistoryTotalPages}</button></li>
             `);
         }
 
