@@ -73,6 +73,23 @@ $(function () {
             .replace(/'/g, '&#039;');
     }
 
+    function getFullImageUrl(path) {
+        if (!path) return '';
+        if (path.startsWith('http://') || path.startsWith('https://')) return path;
+        const cleanPath = path.startsWith('/') ? path : `/${path}`;
+        return `${apiBaseUrl}${cleanPath}`;
+    }
+
+    window.handleTaskAvatarError = function (imgEl, initial) {
+        const $parent = $(imgEl).parent();
+        $(imgEl).remove();
+        $parent.html(`
+            <div class="employee-avatar-fallback">
+                ${escapeHtml(initial || 'E')}
+            </div>
+        `);
+    };
+
     function formatDateTime(dateStr) {
         if (!dateStr) return '—';
         try {
@@ -120,19 +137,6 @@ $(function () {
         toastTimeout = setTimeout(function () {
             $toast.removeClass('show');
         }, 3200);
-    }
-
-    function getStatusInfo(status) {
-        if (status === 1 || status === undefined || status === null) {
-            return {
-                label: 'Active',
-                badgeHtml: `<span class="dash-status-badge status-active"><span class="status-dot"></span><span>Active</span></span>`
-            };
-        }
-        return {
-            label: 'Inactive',
-            badgeHtml: `<span class="dash-status-badge status-inactive"><span class="status-dot"></span><span>Inactive</span></span>`
-        };
     }
 
     function smoothScrollToTable() {
@@ -298,7 +302,11 @@ $(function () {
             const title = escapeHtml(task.title || 'Untitled Task');
             const description = escapeHtml(task.description || '—');
             const scheduledOn = formatDateTime(task.scheduledOn);
-            const statusInfo = getStatusInfo(task.status);
+            const fullPhotoUrl = getFullImageUrl(task.imagePath);
+
+            const avatarMarkup = fullPhotoUrl
+                ? `<img src="${fullPhotoUrl}" alt="${empName}" class="employee-avatar-img" onerror="handleTaskAvatarError(this, '${initial}')" />`
+                : `<div class="employee-avatar-fallback">${initial}</div>`;
 
             return `
                 <tr data-task-id="${id}" class="task-row">
@@ -306,8 +314,10 @@ $(function () {
                         <span class="dash-id-badge">#${id}</span>
                     </td>
                     <td>
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="task-avatar-fallback">${initial}</div>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="employee-avatar-wrapper btn-view-task" data-task-id="${id}" title="Click to preview task">
+                                ${avatarMarkup}
+                            </div>
                             <div>
                                 <div class="fw-bold text-dark">${empName}</div>
                                 <span class="text-muted small">Emp ID: #${empId}</span>
@@ -324,9 +334,6 @@ $(function () {
                     </td>
                     <td>
                         <span class="text-muted small"><i class="bi bi-calendar-event me-1"></i>${scheduledOn}</span>
-                    </td>
-                    <td>
-                        ${statusInfo.badgeHtml}
                     </td>
                     <td class="text-end">
                         <div class="dash-action-btn-group">
@@ -424,16 +431,12 @@ $(function () {
             return;
         }
 
-        const statusInfo = getStatusInfo(task.status);
-
         $('#modalTaskTitle').text(task.title || 'Task Details');
         $('#modalTaskId').text(`#${task.id}`);
         $('#modalTaskEmployeeSub').text(task.employeeName ? `Assigned to ${task.employeeName}` : 'Assigned Employee');
-        $('#modalTaskStatusBadge').html(statusInfo.badgeHtml);
 
         $('#modalEmployeeName').text(task.employeeName || '—');
         $('#modalEmployeeId').text(task.employeeId != null ? `#${task.employeeId}` : '—');
-        $('#modalStatusText').text(statusInfo.label);
         $('#modalScheduledOn').text(formatDateTime(task.scheduledOn));
 
         $('#modalTaskTitleBody').text(task.title || '—');

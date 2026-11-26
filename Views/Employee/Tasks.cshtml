@@ -5,21 +5,42 @@
 }
 
 <style>
-    .task-avatar-fallback {
-        width: 38px;
-        height: 38px;
+    /* Employee Avatar & Thumbnails (matching Employee List) */
+    .employee-avatar-wrapper {
+        width: 44px;
+        height: 44px;
         border-radius: 50%;
+        overflow: hidden;
         flex-shrink: 0;
+        cursor: pointer;
+        border: 2px solid #ffffff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        background-color: #f1f5f9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .employee-avatar-wrapper:hover {
+        transform: scale(1.08);
+        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
+    }
+    .employee-avatar-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .employee-avatar-fallback {
+        width: 100%;
+        height: 100%;
         display: flex;
         align-items: center;
         justify-content: center;
         font-weight: 700;
-        font-size: 0.9rem;
+        font-size: 1rem;
         background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
         color: #1d4ed8;
         text-transform: uppercase;
-        border: 2px solid #ffffff;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
     }
 
     .task-desc-truncate {
@@ -292,11 +313,10 @@
                 <thead>
                     <tr>
                         <th style="width: 75px;"># ID</th>
-                        <th style="min-width: 200px;">Employee</th>
+                        <th style="min-width: 220px;">Employee</th>
                         <th style="min-width: 170px;">Title</th>
                         <th style="min-width: 240px;">Description</th>
-                        <th style="min-width: 165px;">Scheduled On</th>
-                        <th style="min-width: 110px;">Status</th>
+                        <th style="min-width: 175px;">Scheduled On</th>
                         <th class="text-end" style="width: 85px;">Action</th>
                     </tr>
                 </thead>
@@ -382,7 +402,6 @@
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <span id="modalTaskStatusBadge"></span>
                     <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
             </div>
@@ -396,7 +415,7 @@
                         <span>Assignment &amp; Schedule</span>
                     </div>
                     <div class="row g-3">
-                        <div class="col-sm-6 emp-label-val">
+                        <div class="col-sm-5 emp-label-val">
                             <span class="emp-label">Employee Name</span>
                             <span class="emp-value" id="modalEmployeeName">—</span>
                         </div>
@@ -404,11 +423,7 @@
                             <span class="emp-label">Employee ID</span>
                             <span class="emp-value" id="modalEmployeeId">—</span>
                         </div>
-                        <div class="col-sm-3 emp-label-val">
-                            <span class="emp-label">Status</span>
-                            <span class="emp-value" id="modalStatusText">—</span>
-                        </div>
-                        <div class="col-sm-6 emp-label-val">
+                        <div class="col-sm-4 emp-label-val">
                             <span class="emp-label">Scheduled On</span>
                             <span class="emp-value text-primary" id="modalScheduledOn">—</span>
                         </div>
