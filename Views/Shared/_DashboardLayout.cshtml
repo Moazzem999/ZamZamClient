@@ -65,6 +65,8 @@
                                           string.Equals(currentAction, "Product", StringComparison.OrdinalIgnoreCase) ||
                                           string.Equals(currentAction, "Inquiries", StringComparison.OrdinalIgnoreCase));
                 var isEmployeeActive = string.Equals(currentController, "Employee", StringComparison.OrdinalIgnoreCase);
+                var isSettingsActive = string.Equals(currentController, "Account", StringComparison.OrdinalIgnoreCase) &&
+                                       string.Equals(currentAction, "ChangePassword", StringComparison.OrdinalIgnoreCase);
             }
 
             <!-- Dashboard Item -->
@@ -173,6 +175,27 @@
                             <a asp-controller="Employee" asp-action="Tracking" class="submenu-link">
                                 <i class="bi bi-geo-alt submenu-icon"></i>
                                 <span>Tracking</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+
+            <!-- Settings Item with Submenus -->
+            <li class="menu-item has-submenu @(isSettingsActive ? "active" : "")">
+                <a href="#settingsSubmenu" class="menu-link @(isSettingsActive ? "" : "collapsed")" data-bs-toggle="collapse" role="button" aria-expanded="@(isSettingsActive ? "true" : "false")" aria-controls="settingsSubmenu">
+                    <span class="menu-link-inner">
+                        <span class="menu-icon"><i class="bi bi-gear-fill"></i></span>
+                        <span>Settings</span>
+                    </span>
+                    <i class="bi bi-chevron-down chevron-icon"></i>
+                </a>
+                <div class="collapse submenu-collapse @(isSettingsActive ? "show" : "")" id="settingsSubmenu">
+                    <ul class="submenu-list">
+                        <li class="submenu-item @(isSettingsActive ? "active" : "")">
+                            <a asp-controller="Account" asp-action="ChangePassword" class="submenu-link">
+                                <i class="bi bi-key-fill submenu-icon"></i>
+                                <span>Change Password</span>
                             </a>
                         </li>
                     </ul>
