@@ -65,8 +65,10 @@
                                           string.Equals(currentAction, "Product", StringComparison.OrdinalIgnoreCase) ||
                                           string.Equals(currentAction, "Inquiries", StringComparison.OrdinalIgnoreCase));
                 var isEmployeeActive = string.Equals(currentController, "Employee", StringComparison.OrdinalIgnoreCase);
-                var isSettingsActive = string.Equals(currentController, "Account", StringComparison.OrdinalIgnoreCase) &&
-                                       string.Equals(currentAction, "ChangePassword", StringComparison.OrdinalIgnoreCase);
+                var isSettingsActive = (string.Equals(currentController, "Account", StringComparison.OrdinalIgnoreCase) &&
+                                        string.Equals(currentAction, "ChangePassword", StringComparison.OrdinalIgnoreCase)) ||
+                                       (string.Equals(currentController, "Settings", StringComparison.OrdinalIgnoreCase) &&
+                                        string.Equals(currentAction, "Roles", StringComparison.OrdinalIgnoreCase));
             }
 
             <!-- Dashboard Item -->
@@ -198,10 +200,16 @@
                 </a>
                 <div class="collapse submenu-collapse @(isSettingsActive ? "show" : "")" id="settingsSubmenu">
                     <ul class="submenu-list">
-                        <li class="submenu-item @(isSettingsActive ? "active" : "")">
+                        <li class="submenu-item @(string.Equals(currentController, "Account", StringComparison.OrdinalIgnoreCase) && string.Equals(currentAction, "ChangePassword", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
                             <a asp-controller="Account" asp-action="ChangePassword" class="submenu-link">
                                 <i class="bi bi-key-fill submenu-icon"></i>
                                 <span>Change Password</span>
+                            </a>
+                        </li>
+                        <li class="submenu-item @(string.Equals(currentController, "Settings", StringComparison.OrdinalIgnoreCase) && string.Equals(currentAction, "Roles", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                            <a asp-controller="Settings" asp-action="Roles" class="submenu-link">
+                                <i class="bi bi-shield-lock submenu-icon"></i>
+                                <span>Roles</span>
                             </a>
                         </li>
                     </ul>
