@@ -56,6 +56,20 @@ $(function () {
     const $btnSubmitCreate = $('#btnSubmitCreateRole');
     const $btnSubmitCreateText = $('#btnSubmitCreateText');
 
+    const $editModalEl = $('#editRoleModal');
+    let editModalInstance = null;
+    if ($editModalEl.length && typeof bootstrap !== 'undefined') {
+        editModalInstance = new bootstrap.Modal($editModalEl[0]);
+    }
+
+    const $editForm = $('#editRoleForm');
+    const $editAlert = $('#editRoleAlert');
+    const $editId = $('#editRoleId');
+    const $editName = $('#editRoleName');
+    const $editDescription = $('#editRoleDescription');
+    const $btnSubmitEdit = $('#btnSubmitEditRole');
+    const $btnSubmitEditText = $('#btnSubmitEditText');
+
     const $viewModalEl = $('#viewRoleModal');
     let viewModalInstance = null;
     if ($viewModalEl.length && typeof bootstrap !== 'undefined') {
@@ -282,6 +296,12 @@ $(function () {
                                     data-id="${role.id}"
                                     title="View Role Details">
                                 <i class="bi bi-eye"></i>
+                            </button>
+                            <button type="button"
+                                    class="btn-action-icon btn-action-edit btn-edit-role"
+                                    data-id="${role.id}"
+                                    title="Update Role">
+                                <i class="bi bi-pencil-square"></i>
                             </button>
                             <button type="button"
                                     class="btn-action-icon btn-action-delete btn-delete-role"
@@ -542,7 +562,93 @@ $(function () {
         });
     });
 
-    // 9. View Role Modal Handler
+    // 9. Update Role Handlers
+    $(document).on('click', '.btn-edit-role', function () {
+        const id = parseInt($(this).data('id'), 10);
+        const role = allFetchedRoles.find(function (r) { return r.id === id; });
+        if (!role) return;
+
+        $editAlert.addClass('d-none').text('');
+        $editId.val(role.id);
+        $editName.val(role.name || '');
+        $editDescription.val(role.description || '');
+
+        if (editModalInstance) {
+            editModalInstance.show();
+            setTimeout(function () { $editName.trigger('focus'); }, 200);
+        }
+    });
+
+    $editForm.on('submit', function (e) {
+        e.preventDefault();
+        $editAlert.addClass('d-none').text('');
+
+        const id = parseInt($editId.val(), 10);
+        const name = $editName.val().trim();
+        const description = $editDescription.val().trim();
+
+        if (!name) {
+            $editAlert.removeClass('d-none').text('Please enter a role name.');
+            $editName.trigger('focus');
+            return;
+        }
+
+        $btnSubmitEdit.prop('disabled', true);
+        $btnSubmitEditText.text('Updating...');
+
+        const token = getAuthToken();
+        const headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        };
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        const payload = {
+            id: id,
+            name: name,
+            description: description
+        };
+
+        $.ajax({
+            url: BASE_ROLE_URL,
+            type: 'PUT',
+            data: JSON.stringify(payload),
+            headers: headers,
+            dataType: 'json',
+            success: function (res) {
+                if (res && res.succeeded === false) {
+                    $editAlert.removeClass('d-none').text(res.message || 'Failed to update role.');
+                    return;
+                }
+                if (editModalInstance) {
+                    editModalInstance.hide();
+                }
+                const successMsg = (res && res.message) ? res.message : 'Role updated successfully.';
+                showToast(successMsg, true);
+                loadRoles();
+            },
+            error: function (xhr) {
+                let errorMsg = 'Failed to update role.';
+                if (xhr.status === 401) {
+                    errorMsg = 'Session expired or unauthorized. Please re-login.';
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                } else if (xhr.responseJSON && xhr.responseJSON.errors) {
+                    const firstKey = Object.keys(xhr.responseJSON.errors)[0];
+                    errorMsg = xhr.responseJSON.errors[firstKey][0] || errorMsg;
+                }
+                $editAlert.removeClass('d-none').text(errorMsg);
+            },
+            complete: function () {
+                $btnSubmitEdit.prop('disabled', false);
+                $btnSubmitEditText.text('Update Role');
+            }
+        });
+    });
+
+    // 10. View Role Modal Handler
     $(document).on('click', '.btn-view-role', function () {
         const id = parseInt($(this).data('id'), 10);
         const role = allFetchedRoles.find(function (r) { return r.id === id; });

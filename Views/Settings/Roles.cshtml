@@ -208,6 +208,18 @@
         transform: translateY(-1px);
     }
 
+    .btn-action-icon.btn-action-edit {
+        border: 1.5px solid #fde047;
+        color: #ca8a04;
+    }
+
+    .btn-action-icon.btn-action-edit:hover {
+        background-color: #fefce8;
+        border-color: #eab308;
+        color: #a16207;
+        transform: translateY(-1px);
+    }
+
     .btn-action-icon.btn-action-delete {
         border: 1.5px solid #fca5a5;
         color: #ef4444;
@@ -509,6 +521,68 @@
                     <button type="submit" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold d-inline-flex align-items-center gap-2" id="btnSubmitCreateRole">
                         <i class="bi bi-check-lg"></i>
                         <span id="btnSubmitCreateText">Save Role</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Role Modal -->
+<div class="modal fade" id="editRoleModal" tabindex="-1" aria-labelledby="editRoleModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header border-bottom px-4 py-3 bg-light d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-warning text-dark p-2 rounded-3 fs-6">
+                        <i class="bi bi-pencil-square"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark m-0" id="editRoleModalTitle">Update Role</h5>
+                        <small class="text-muted">Modify role name and description</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form id="editRoleForm" novalidate>
+                <input type="hidden" id="editRoleId" name="Id" />
+                <div class="modal-body p-4">
+                    <div class="alert alert-danger py-2 px-3 small rounded-3 d-none mb-3" id="editRoleAlert" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label for="editRoleName" class="form-label small fw-bold text-dark mb-1">
+                            Role Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               class="form-control rounded-3"
+                               id="editRoleName"
+                               name="Name"
+                               maxlength="100"
+                               placeholder="e.g. Manager"
+                               required />
+                    </div>
+
+                    <div class="mb-2">
+                        <label for="editRoleDescription" class="form-label small fw-bold text-dark mb-1">
+                            Description
+                        </label>
+                        <textarea class="form-control rounded-3"
+                                  id="editRoleDescription"
+                                  name="Description"
+                                  rows="3"
+                                  maxlength="500"
+                                  placeholder="Optional role description..."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top px-4 py-3 bg-light d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-outline-secondary px-3 py-2 rounded-3 fw-semibold" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-warning text-dark px-4 py-2 rounded-3 fw-semibold d-inline-flex align-items-center gap-2" id="btnSubmitEditRole">
+                        <i class="bi bi-check-lg"></i>
+                        <span id="btnSubmitEditText">Update Role</span>
                     </button>
                 </div>
             </form>
