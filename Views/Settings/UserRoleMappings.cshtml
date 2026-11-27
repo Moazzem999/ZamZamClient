@@ -324,6 +324,81 @@
         color: #0f172a;
         text-align: right;
     }
+
+    /* Searchable User Selector in Modal */
+    .user-search-select-wrapper {
+        position: relative;
+    }
+
+    .user-search-select-input {
+        padding-left: 2.35rem;
+        padding-right: 2.2rem;
+    }
+
+    .user-search-select-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        pointer-events: none;
+        font-size: 0.9rem;
+    }
+
+    .user-search-select-clear {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: #94a3b8;
+        cursor: pointer;
+        padding: 0;
+        display: none;
+    }
+
+    .user-search-select-clear:hover {
+        color: #ef4444;
+    }
+
+    .user-search-dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        max-height: 220px;
+        overflow-y: auto;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+        z-index: 1060;
+        display: none;
+    }
+
+    .user-search-option {
+        padding: 0.6rem 0.9rem;
+        cursor: pointer;
+        border-bottom: 1px solid #f1f5f9;
+        transition: background-color 0.12s ease;
+    }
+
+    .user-search-option:last-child {
+        border-bottom: none;
+    }
+
+    .user-search-option:hover,
+    .user-search-option.active {
+        background-color: #eff6ff;
+    }
+
+    .user-search-empty {
+        padding: 0.75rem 0.9rem;
+        font-size: 0.85rem;
+        color: #64748b;
+        text-align: center;
+    }
 </style>
 
 <!-- Page Root Container -->
@@ -491,12 +566,25 @@
                     <div class="alert alert-danger py-2 px-3 small rounded-3 d-none mb-3" id="createMappingAlert" role="alert"></div>
 
                     <div class="mb-3">
-                        <label for="createMappingUserId" class="form-label small fw-bold text-dark mb-1">
+                        <label for="createMappingUserSearch" class="form-label small fw-bold text-dark mb-1">
                             User <span class="text-danger">*</span>
                         </label>
-                        <select class="form-select rounded-3" id="createMappingUserId" name="UserId" required>
-                            <option value="">-- Select User --</option>
-                        </select>
+                        <div class="user-search-select-wrapper" id="createMappingUserWrapper">
+                            <i class="bi bi-search user-search-select-icon"></i>
+                            <input type="text"
+                                   class="form-control rounded-3 user-search-select-input"
+                                   id="createMappingUserSearch"
+                                   placeholder="Search user by name, email, or username..."
+                                   autocomplete="off" />
+                            <button type="button"
+                                    class="user-search-select-clear"
+                                    id="clearUserSearchBtn"
+                                    title="Clear selected user">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                            <input type="hidden" id="createMappingUserId" name="UserId" />
+                            <div class="user-search-dropdown" id="createMappingUserDropdown"></div>
+                        </div>
                     </div>
 
                     <div class="mb-2">
