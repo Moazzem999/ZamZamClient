@@ -42,6 +42,20 @@ $(function () {
     const $btnRetry = $('#btnRetryRoles');
 
     // Modals & Toast
+    const $createModalEl = $('#createRoleModal');
+    let createModalInstance = null;
+    if ($createModalEl.length && typeof bootstrap !== 'undefined') {
+        createModalInstance = new bootstrap.Modal($createModalEl[0]);
+    }
+
+    const $btnOpenCreate = $('#btnOpenCreateRoleModal');
+    const $createForm = $('#createRoleForm');
+    const $createAlert = $('#createRoleAlert');
+    const $createName = $('#createRoleName');
+    const $createDescription = $('#createRoleDescription');
+    const $btnSubmitCreate = $('#btnSubmitCreateRole');
+    const $btnSubmitCreateText = $('#btnSubmitCreateText');
+
     const $viewModalEl = $('#viewRoleModal');
     let viewModalInstance = null;
     if ($viewModalEl.length && typeof bootstrap !== 'undefined') {
@@ -448,7 +462,87 @@ $(function () {
         loadRoles();
     });
 
-    // 8. View Role Modal Handler
+    // 8. Create Role Handlers
+    $btnOpenCreate.on('click', function () {
+        $createAlert.addClass('d-none').text('');
+        $createName.val('');
+        $createDescription.val('');
+        if (createModalInstance) {
+            createModalInstance.show();
+            setTimeout(function () { $createName.trigger('focus'); }, 200);
+        }
+    });
+
+    $createForm.on('submit', function (e) {
+        e.preventDefault();
+        $createAlert.addClass('d-none').text('');
+
+        const name = $createName.val().trim();
+        const description = $createDescription.val().trim();
+
+        if (!name) {
+            $createAlert.removeClass('d-none').text('Please enter a role name.');
+            $createName.trigger('focus');
+            return;
+        }
+
+        $btnSubmitCreate.prop('disabled', true);
+        $btnSubmitCreateText.text('Saving...');
+
+        const token = getAuthToken();
+        const headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        };
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        const payload = {
+            id: 0,
+            name: name,
+            description: description
+        };
+
+        $.ajax({
+            url: BASE_ROLE_URL,
+            type: 'POST',
+            data: JSON.stringify(payload),
+            headers: headers,
+            dataType: 'json',
+            success: function (res) {
+                if (res && res.succeeded === false) {
+                    $createAlert.removeClass('d-none').text(res.message || 'Failed to create role.');
+                    return;
+                }
+                if (createModalInstance) {
+                    createModalInstance.hide();
+                }
+                const successMsg = (res && res.message) ? res.message : 'Role created successfully.';
+                showToast(successMsg, true);
+                currentPageNumber = 1;
+                loadRoles();
+            },
+            error: function (xhr) {
+                let errorMsg = 'Failed to create role.';
+                if (xhr.status === 401) {
+                    errorMsg = 'Session expired or unauthorized. Please re-login.';
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                } else if (xhr.responseJSON && xhr.responseJSON.errors) {
+                    const firstKey = Object.keys(xhr.responseJSON.errors)[0];
+                    errorMsg = xhr.responseJSON.errors[firstKey][0] || errorMsg;
+                }
+                $createAlert.removeClass('d-none').text(errorMsg);
+            },
+            complete: function () {
+                $btnSubmitCreate.prop('disabled', false);
+                $btnSubmitCreateText.text('Save Role');
+            }
+        });
+    });
+
+    // 9. View Role Modal Handler
     $(document).on('click', '.btn-view-role', function () {
         const id = parseInt($(this).data('id'), 10);
         const role = allFetchedRoles.find(function (r) { return r.id === id; });
