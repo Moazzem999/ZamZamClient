@@ -19,6 +19,10 @@ $(function () {
     }
 
     const GET_ALL_URL = `${apiBaseUrl}/api/UserRoleMapping/GetAll`;
+    const BASE_MAPPING_URL = `${apiBaseUrl}/api/UserRoleMapping`;
+    const GET_ALL_USERS_URL = `${apiBaseUrl}/api/Users/GetAllUsers`;
+    const GET_ALL_ROLES_URL = `${apiBaseUrl}/api/Role/GetAllRoles`;
+    const GET_ALL_ROLES_FALLBACK_URL = `${apiBaseUrl}/api/Role/GetAll`;
 
     // Table & States
     const $table = $('#mappingsTable');
@@ -40,12 +44,42 @@ $(function () {
     const $btnResetFilters = $('#btnResetFilters');
     const $btnRetry = $('#btnRetryMappings');
 
-    // View Modal
+    // Modals & Toast
+    const $createModalEl = $('#createMappingModal');
+    let createModalInstance = null;
+    if ($createModalEl.length && typeof bootstrap !== 'undefined') {
+        createModalInstance = new bootstrap.Modal($createModalEl[0]);
+    }
+
+    const $btnOpenCreate = $('#btnOpenCreateMappingModal');
+    const $createForm = $('#createMappingForm');
+    const $createAlert = $('#createMappingAlert');
+    const $createUserSelect = $('#createMappingUserId');
+    const $createRoleSelect = $('#createMappingRoleId');
+    const $btnSubmitCreate = $('#btnSubmitCreateMapping');
+    const $btnSubmitCreateText = $('#btnSubmitCreateText');
+
     const $viewModalEl = $('#viewMappingModal');
     let viewModalInstance = null;
     if ($viewModalEl.length && typeof bootstrap !== 'undefined') {
         viewModalInstance = new bootstrap.Modal($viewModalEl[0]);
     }
+
+    const $deleteModalEl = $('#deleteMappingModal');
+    let deleteModalInstance = null;
+    if ($deleteModalEl.length && typeof bootstrap !== 'undefined') {
+        deleteModalInstance = new bootstrap.Modal($deleteModalEl[0]);
+    }
+
+    const $btnConfirmDelete = $('#btnConfirmDeleteMapping');
+    const $btnConfirmDeleteText = $('#btnConfirmDeleteText');
+
+    const $toastEl = $('#dashToast');
+    let toastInstance = null;
+    if ($toastEl.length && typeof bootstrap !== 'undefined') {
+        toastInstance = new bootstrap.Toast($toastEl[0], { delay: 3500 });
+    }
+    const $toastMessage = $('#dashToastMessage');
 
     // State Variables
     let currentPageNumber = 1;
@@ -58,6 +92,7 @@ $(function () {
     let hasPreviousPage = false;
     let hasNextPage = false;
     let isFetching = false;
+    let pendingDeleteMappingId = null;
 
     // 2. Helper Utilities
     function getAuthToken() {
@@ -92,6 +127,18 @@ $(function () {
             return (parts[0][0] + parts[1][0]).toUpperCase();
         }
         return parts[0].substring(0, 2).toUpperCase();
+    }
+
+    function showToast(message, isSuccess = true) {
+        if (!toastInstance) return;
+        $toastMessage.text(message);
+        const $icon = $toastEl.find('.dash-toast-icon');
+        if (isSuccess) {
+            $icon.attr('class', 'bi bi-check-circle-fill text-success fs-5 dash-toast-icon');
+        } else {
+            $icon.attr('class', 'bi bi-exclamation-triangle-fill text-danger fs-5 dash-toast-icon');
+        }
+        toastInstance.show();
     }
 
     function showState(state) {
@@ -253,6 +300,12 @@ $(function () {
                                     data-id="${item.id}"
                                     title="View Mapping Details">
                                 <i class="bi bi-eye"></i>
+                            </button>
+                            <button type="button"
+                                    class="btn-action-icon btn-action-delete btn-delete-mapping"
+                                    data-id="${item.id}"
+                                    title="Delete Mapping">
+                                <i class="bi bi-trash"></i>
                             </button>
                         </div>
                     </td>
@@ -427,7 +480,173 @@ $(function () {
         loadMappings();
     });
 
-    // 8. View Mapping Modal Handler
+    // 8. Create Mapping Handlers & Dropdown Loaders
+    function loadUsersDropdown() {
+        const token = getAuthToken();
+        const headers = { 'Accept': 'application/json' };
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        $createUserSelect.html('<option value="">Loading users...</option>').prop('disabled', true);
+
+        $.ajax({
+            url: GET_ALL_USERS_URL,
+            type: 'GET',
+            headers: headers,
+            dataType: 'json',
+            cache: false,
+            success: function (res) {
+                const users = (res && Array.isArray(res.data)) ? res.data : (Array.isArray(res) ? res : []);
+                let optionsHtml = '<option value="">-- Select User --</option>';
+                users.forEach(function (u) {
+                    const displayName = escapeHtml(u.name || u.userName || `User #${u.id}`);
+                    const emailPart = u.email ? ` (${escapeHtml(u.email)})` : '';
+                    optionsHtml += `<option value="${u.id}">${displayName}${emailPart}</option>`;
+                });
+                $createUserSelect.html(optionsHtml).prop('disabled', false);
+            },
+            error: function (xhr) {
+                console.error('[UserRoleMappings] Users dropdown load error:', xhr);
+                $createUserSelect.html('<option value="">Failed to load users</option>').prop('disabled', false);
+            }
+        });
+    }
+
+    function populateRolesSelect(res) {
+        const dataObj = res && res.data ? res.data : res;
+        const roles = Array.isArray(dataObj) ? dataObj : (dataObj && Array.isArray(dataObj.items) ? dataObj.items : []);
+        let optionsHtml = '<option value="">-- Select Role --</option>';
+        roles.forEach(function (r) {
+            const safeName = escapeHtml(r.name || `Role #${r.id}`);
+            optionsHtml += `<option value="${r.id}">${safeName}</option>`;
+        });
+        $createRoleSelect.html(optionsHtml).prop('disabled', false);
+    }
+
+    function loadRolesDropdown() {
+        const token = getAuthToken();
+        const headers = { 'Accept': 'application/json' };
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        $createRoleSelect.html('<option value="">Loading roles...</option>').prop('disabled', true);
+
+        $.ajax({
+            url: GET_ALL_ROLES_URL,
+            type: 'GET',
+            headers: headers,
+            dataType: 'json',
+            cache: false,
+            success: function (res) {
+                populateRolesSelect(res);
+            },
+            error: function () {
+                $.ajax({
+                    url: GET_ALL_ROLES_FALLBACK_URL,
+                    type: 'GET',
+                    data: { PageNumber: 1, PageSize: 100 },
+                    headers: headers,
+                    dataType: 'json',
+                    cache: false,
+                    success: function (res) {
+                        populateRolesSelect(res);
+                    },
+                    error: function (xhr) {
+                        console.error('[UserRoleMappings] Roles dropdown load error:', xhr);
+                        $createRoleSelect.html('<option value="">Failed to load roles</option>').prop('disabled', false);
+                    }
+                });
+            }
+        });
+    }
+
+    $btnOpenCreate.on('click', function () {
+        $createAlert.addClass('d-none').text('');
+        loadUsersDropdown();
+        loadRolesDropdown();
+        if (createModalInstance) {
+            createModalInstance.show();
+        }
+    });
+
+    $createForm.on('submit', function (e) {
+        e.preventDefault();
+        $createAlert.addClass('d-none').text('');
+
+        const userId = parseInt($createUserSelect.val(), 10);
+        const roleId = parseInt($createRoleSelect.val(), 10);
+
+        if (!userId || userId <= 0) {
+            $createAlert.removeClass('d-none').text('Please select a user.');
+            $createUserSelect.trigger('focus');
+            return;
+        }
+
+        if (!roleId || roleId <= 0) {
+            $createAlert.removeClass('d-none').text('Please select a role.');
+            $createRoleSelect.trigger('focus');
+            return;
+        }
+
+        $btnSubmitCreate.prop('disabled', true);
+        $btnSubmitCreateText.text('Saving...');
+
+        const token = getAuthToken();
+        const headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        };
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        const payload = {
+            id: 0,
+            userId: userId,
+            roleId: roleId
+        };
+
+        $.ajax({
+            url: BASE_MAPPING_URL,
+            type: 'POST',
+            data: JSON.stringify(payload),
+            headers: headers,
+            dataType: 'json',
+            success: function (res) {
+                if (res && res.succeeded === false) {
+                    $createAlert.removeClass('d-none').text(res.message || 'Failed to create user role mapping.');
+                    return;
+                }
+                if (createModalInstance) {
+                    createModalInstance.hide();
+                }
+                const successMsg = (res && res.message) ? res.message : 'User role mapping created successfully.';
+                showToast(successMsg, true);
+                currentPageNumber = 1;
+                loadMappings();
+            },
+            error: function (xhr) {
+                let errorMsg = 'Failed to create user role mapping.';
+                if (xhr.status === 401) {
+                    errorMsg = 'Session expired or unauthorized. Please re-login.';
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                } else if (xhr.responseJSON && xhr.responseJSON.errors) {
+                    const firstKey = Object.keys(xhr.responseJSON.errors)[0];
+                    errorMsg = xhr.responseJSON.errors[firstKey][0] || errorMsg;
+                }
+                $createAlert.removeClass('d-none').text(errorMsg);
+            },
+            complete: function () {
+                $btnSubmitCreate.prop('disabled', false);
+                $btnSubmitCreateText.text('Save Mapping');
+            }
+        });
+    });
+
+    // 9. View Mapping Modal Handler
     $(document).on('click', '.btn-view-mapping', function () {
         const id = parseInt($(this).data('id'), 10);
         const mapping = allFetchedMappings.find(function (m) { return m.id === id; });
@@ -441,6 +660,77 @@ $(function () {
         if (viewModalInstance) {
             viewModalInstance.show();
         }
+    });
+
+    // 9. Delete Mapping Handlers
+    $(document).on('click', '.btn-delete-mapping', function () {
+        const id = parseInt($(this).data('id'), 10);
+        const mapping = allFetchedMappings.find(function (m) { return m.id === id; });
+        if (!mapping) return;
+
+        pendingDeleteMappingId = id;
+        $('#deleteMappingTargetUser').text(mapping.userName || 'Unknown User');
+        $('#deleteMappingTargetRole').text(mapping.roleName || 'Unassigned');
+        $('#deleteMappingTargetId').text(`#${mapping.id}`);
+
+        if (deleteModalInstance) {
+            deleteModalInstance.show();
+        }
+    });
+
+    $btnConfirmDelete.on('click', function () {
+        if (!pendingDeleteMappingId) return;
+
+        $btnConfirmDelete.prop('disabled', true);
+        $btnConfirmDeleteText.text('Deleting...');
+
+        const token = getAuthToken();
+        const headers = { 'Accept': 'application/json' };
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        $.ajax({
+            url: `${BASE_MAPPING_URL}/${pendingDeleteMappingId}`,
+            type: 'DELETE',
+            headers: headers,
+            dataType: 'json',
+            success: function (res) {
+                if (deleteModalInstance) {
+                    deleteModalInstance.hide();
+                }
+
+                if (res && res.succeeded === false) {
+                    showToast(res.message || 'Failed to delete user role mapping.', false);
+                    return;
+                }
+
+                const successMsg = (res && res.message) ? res.message : 'User role mapping deleted successfully.';
+                showToast(successMsg, true);
+
+                if (allFetchedMappings.length === 1 && currentPageNumber > 1) {
+                    currentPageNumber--;
+                }
+                loadMappings();
+            },
+            error: function (xhr) {
+                if (deleteModalInstance) {
+                    deleteModalInstance.hide();
+                }
+                let errorMsg = 'Failed to delete user role mapping.';
+                if (xhr.status === 401) {
+                    errorMsg = 'Session expired or unauthorized. Please re-login.';
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                }
+                showToast(errorMsg, false);
+            },
+            complete: function () {
+                $btnConfirmDelete.prop('disabled', false);
+                $btnConfirmDeleteText.text('Delete Mapping');
+                pendingDeleteMappingId = null;
+            }
+        });
     });
 
     // Initial Load
