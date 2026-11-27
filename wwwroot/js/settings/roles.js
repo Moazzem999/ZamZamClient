@@ -19,6 +19,7 @@ $(function () {
     }
 
     const GET_ALL_URL = `${apiBaseUrl}/api/Role/GetAll`;
+    const BASE_ROLE_URL = `${apiBaseUrl}/api/Role`;
 
     // Table & States
     const $table = $('#rolesTable');
@@ -40,12 +41,28 @@ $(function () {
     const $btnResetFilters = $('#btnResetFilters');
     const $btnRetry = $('#btnRetryRoles');
 
-    // View Modal
+    // Modals & Toast
     const $viewModalEl = $('#viewRoleModal');
     let viewModalInstance = null;
     if ($viewModalEl.length && typeof bootstrap !== 'undefined') {
         viewModalInstance = new bootstrap.Modal($viewModalEl[0]);
     }
+
+    const $deleteModalEl = $('#deleteRoleModal');
+    let deleteModalInstance = null;
+    if ($deleteModalEl.length && typeof bootstrap !== 'undefined') {
+        deleteModalInstance = new bootstrap.Modal($deleteModalEl[0]);
+    }
+
+    const $btnConfirmDelete = $('#btnConfirmDeleteRole');
+    const $btnConfirmDeleteText = $('#btnConfirmDeleteText');
+
+    const $toastEl = $('#dashToast');
+    let toastInstance = null;
+    if ($toastEl.length && typeof bootstrap !== 'undefined') {
+        toastInstance = new bootstrap.Toast($toastEl[0], { delay: 3500 });
+    }
+    const $toastMessage = $('#dashToastMessage');
 
     // State Variables
     let currentPageNumber = 1;
@@ -58,6 +75,7 @@ $(function () {
     let hasPreviousPage = false;
     let hasNextPage = false;
     let isFetching = false;
+    let pendingDeleteRoleId = null;
 
     // 2. Helper Utilities
     function getAuthToken() {
@@ -85,35 +103,16 @@ $(function () {
             .replace(/'/g, '&#039;');
     }
 
-    function formatDate(dateStr) {
-        if (!dateStr) return '—';
-        const d = new Date(dateStr);
-        if (isNaN(d.getTime())) return escapeHtml(dateStr);
-        return d.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric'
-        });
-    }
-
-    function formatDateTime(dateStr) {
-        if (!dateStr) return '—';
-        const d = new Date(dateStr);
-        if (isNaN(d.getTime())) return escapeHtml(dateStr);
-        return d.toLocaleString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
-    }
-
-    function renderStatusBadge(status) {
-        if (status === 1) {
-            return '<span class="role-status-badge role-status-active"><i class="bi bi-circle-fill" style="font-size: 0.45rem;"></i> Active</span>';
+    function showToast(message, isSuccess = true) {
+        if (!toastInstance) return;
+        $toastMessage.text(message);
+        const $icon = $toastEl.find('.dash-toast-icon');
+        if (isSuccess) {
+            $icon.attr('class', 'bi bi-check-circle-fill text-success fs-5 dash-toast-icon');
+        } else {
+            $icon.attr('class', 'bi bi-exclamation-triangle-fill text-danger fs-5 dash-toast-icon');
         }
-        return '<span class="role-status-badge role-status-inactive"><i class="bi bi-circle-fill" style="font-size: 0.45rem;"></i> Inactive</span>';
+        toastInstance.show();
     }
 
     function showState(state) {
@@ -245,8 +244,6 @@ $(function () {
         items.forEach(function (role) {
             const safeName = escapeHtml(role.name || 'Unnamed Role');
             const safeDesc = role.description ? escapeHtml(role.description) : '<span class="text-muted fst-italic">No description</span>';
-            const statusHtml = renderStatusBadge(role.status);
-            const createdDate = formatDate(role.createdOn);
 
             const rowHtml = `
                 <tr data-id="${role.id}">
@@ -264,15 +261,21 @@ $(function () {
                         </div>
                     </td>
                     <td>${safeDesc}</td>
-                    <td class="text-center">${statusHtml}</td>
-                    <td class="text-muted small">${createdDate}</td>
                     <td class="text-end">
-                        <button type="button"
-                                class="btn-action-icon btn-action-view btn-view-role"
-                                data-id="${role.id}"
-                                title="View Role Details">
-                            <i class="bi bi-eye"></i>
-                        </button>
+                        <div class="roles-actions-group">
+                            <button type="button"
+                                    class="btn-action-icon btn-action-view btn-view-role"
+                                    data-id="${role.id}"
+                                    title="View Role Details">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <button type="button"
+                                    class="btn-action-icon btn-action-delete btn-delete-role"
+                                    data-id="${role.id}"
+                                    title="Delete Role">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
                     </td>
                 </tr>
             `;
@@ -454,13 +457,80 @@ $(function () {
         $('#viewRoleId').text(`#${role.id}`);
         $('#viewRoleName').text(role.name || 'Unnamed Role');
         $('#viewRoleDescription').text(role.description || 'No description provided');
-        $('#viewRoleStatus').html(renderStatusBadge(role.status));
-        $('#viewRoleCreatedOn').text(formatDateTime(role.createdOn));
-        $('#viewRoleUpdatedOn').text(formatDateTime(role.updatedOn));
 
         if (viewModalInstance) {
             viewModalInstance.show();
         }
+    });
+
+    // 9. Delete Role Handlers
+    $(document).on('click', '.btn-delete-role', function () {
+        const id = parseInt($(this).data('id'), 10);
+        const role = allFetchedRoles.find(function (r) { return r.id === id; });
+        if (!role) return;
+
+        pendingDeleteRoleId = id;
+        $('#deleteRoleTargetName').text(role.name || 'Unnamed Role');
+        $('#deleteRoleTargetId').text(`#${role.id}`);
+
+        if (deleteModalInstance) {
+            deleteModalInstance.show();
+        }
+    });
+
+    $btnConfirmDelete.on('click', function () {
+        if (!pendingDeleteRoleId) return;
+
+        $btnConfirmDelete.prop('disabled', true);
+        $btnConfirmDeleteText.text('Deleting...');
+
+        const token = getAuthToken();
+        const headers = { 'Accept': 'application/json' };
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        $.ajax({
+            url: `${BASE_ROLE_URL}/${pendingDeleteRoleId}`,
+            type: 'DELETE',
+            headers: headers,
+            dataType: 'json',
+            success: function (res) {
+                if (deleteModalInstance) {
+                    deleteModalInstance.hide();
+                }
+
+                if (res && res.succeeded === false) {
+                    showToast(res.message || 'Failed to delete role.', false);
+                    return;
+                }
+
+                const successMsg = (res && res.message) ? res.message : 'Role deleted successfully.';
+                showToast(successMsg, true);
+
+                if (allFetchedRoles.length === 1 && currentPageNumber > 1) {
+                    currentPageNumber--;
+                }
+                loadRoles();
+            },
+            error: function (xhr) {
+                if (deleteModalInstance) {
+                    deleteModalInstance.hide();
+                }
+                let errorMsg = 'Failed to delete role.';
+                if (xhr.status === 401) {
+                    errorMsg = 'Session expired or unauthorized. Please re-login.';
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                }
+                showToast(errorMsg, false);
+            },
+            complete: function () {
+                $btnConfirmDelete.prop('disabled', false);
+                $btnConfirmDeleteText.text('Delete Role');
+                pendingDeleteRoleId = null;
+            }
+        });
     });
 
     // Initial Load
