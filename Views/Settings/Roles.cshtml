@@ -186,26 +186,35 @@
         width: 34px;
         height: 34px;
         border-radius: 8px;
-        border: 1px solid #e2e8f0;
-        background: #ffffff;
-        color: #64748b;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.9rem;
-        transition: all 0.15s ease;
+        font-size: 0.95rem;
+        background-color: #ffffff;
         cursor: pointer;
+        transition: all 0.15s ease;
+        padding: 0;
     }
 
-    .btn-action-view:hover {
-        background-color: #eff6ff;
-        border-color: #93c5fd;
+    .btn-action-icon.btn-action-view {
+        border: 1.5px solid #93c5fd;
         color: #2563eb;
+    }
+
+    .btn-action-icon.btn-action-view:hover {
+        background-color: #eff6ff;
+        border-color: #60a5fa;
+        color: #1d4ed8;
         transform: translateY(-1px);
     }
 
-    .btn-action-delete:hover {
-        background-color: #fef2f2;
+    .btn-action-icon.btn-action-delete {
+        border: 1.5px solid #fca5a5;
+        color: #ef4444;
+    }
+
+    .btn-action-icon.btn-action-delete:hover {
+        background-color: #fff1f2;
         border-color: #f87171;
         color: #dc2626;
         transform: translateY(-1px);
