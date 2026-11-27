@@ -222,6 +222,18 @@
         transform: translateY(-1px);
     }
 
+    .btn-action-icon.btn-action-edit {
+        border: 1.5px solid #fde047;
+        color: #ca8a04;
+    }
+
+    .btn-action-icon.btn-action-edit:hover {
+        background-color: #fefce8;
+        border-color: #eab308;
+        color: #a16207;
+        transform: translateY(-1px);
+    }
+
     .btn-action-icon.btn-action-delete {
         border: 1.5px solid #fca5a5;
         color: #ef4444;
@@ -625,6 +637,87 @@
                     <button type="submit" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold d-inline-flex align-items-center gap-2" id="btnSubmitCreateMapping">
                         <i class="bi bi-check-lg"></i>
                         <span id="btnSubmitCreateText">Save Mapping</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Mapping Modal -->
+<div class="modal fade" id="editMappingModal" tabindex="-1" aria-labelledby="editMappingModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header border-bottom px-4 py-3 bg-light d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-warning text-dark p-2 rounded-3 fs-6">
+                        <i class="bi bi-pencil-square"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark m-0" id="editMappingModalTitle">Update User Role Mapping</h5>
+                        <small class="text-muted">Change user or assigned role</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form id="editMappingForm" novalidate>
+                <input type="hidden" id="editMappingId" name="Id" />
+                <div class="modal-body p-4">
+                    <div class="alert alert-danger py-2 px-3 small rounded-3 d-none mb-3" id="editMappingAlert" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label for="editMappingUserSearch" class="form-label small fw-bold text-dark mb-1">
+                            User <span class="text-danger">*</span>
+                        </label>
+                        <div class="search-select-wrapper" id="editMappingUserWrapper">
+                            <i class="bi bi-search search-select-icon"></i>
+                            <input type="text"
+                                   class="form-control rounded-3 search-select-input"
+                                   id="editMappingUserSearch"
+                                   placeholder="Search user by name, email, or username..."
+                                   autocomplete="off" />
+                            <button type="button"
+                                    class="search-select-clear"
+                                    id="clearEditUserSearchBtn"
+                                    title="Clear selected user">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                            <input type="hidden" id="editMappingUserId" name="UserId" />
+                            <div class="search-select-dropdown" id="editMappingUserDropdown"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label for="editMappingRoleSearch" class="form-label small fw-bold text-dark mb-1">
+                            Role <span class="text-danger">*</span>
+                        </label>
+                        <div class="search-select-wrapper" id="editMappingRoleWrapper">
+                            <i class="bi bi-search search-select-icon"></i>
+                            <input type="text"
+                                   class="form-control rounded-3 search-select-input"
+                                   id="editMappingRoleSearch"
+                                   placeholder="Search role by name..."
+                                   autocomplete="off" />
+                            <button type="button"
+                                    class="search-select-clear"
+                                    id="clearEditRoleSearchBtn"
+                                    title="Clear selected role">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                            <input type="hidden" id="editMappingRoleId" name="RoleId" />
+                            <div class="search-select-dropdown" id="editMappingRoleDropdown"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top px-4 py-3 bg-light d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-outline-secondary px-3 py-2 rounded-3 fw-semibold" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-warning text-dark px-4 py-2 rounded-3 fw-semibold d-inline-flex align-items-center gap-2" id="btnSubmitEditMapping">
+                        <i class="bi bi-check-lg"></i>
+                        <span id="btnSubmitEditText">Update Mapping</span>
                     </button>
                 </div>
             </form>

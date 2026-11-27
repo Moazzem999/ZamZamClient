@@ -61,6 +61,22 @@ $(function () {
     const $btnSubmitCreate = $('#btnSubmitCreateMapping');
     const $btnSubmitCreateText = $('#btnSubmitCreateText');
 
+    const $editModalEl = $('#editMappingModal');
+    let editModalInstance = null;
+    if ($editModalEl.length && typeof bootstrap !== 'undefined') {
+        editModalInstance = new bootstrap.Modal($editModalEl[0]);
+    }
+
+    const $editForm = $('#editMappingForm');
+    const $editAlert = $('#editMappingAlert');
+    const $editMappingId = $('#editMappingId');
+    const $editUserSearch = $('#editMappingUserSearch');
+    const $editUserId = $('#editMappingUserId');
+    const $editRoleSearch = $('#editMappingRoleSearch');
+    const $editRoleId = $('#editMappingRoleId');
+    const $btnSubmitEdit = $('#btnSubmitEditMapping');
+    const $btnSubmitEditText = $('#btnSubmitEditText');
+
     const $viewModalEl = $('#viewMappingModal');
     let viewModalInstance = null;
     if ($viewModalEl.length && typeof bootstrap !== 'undefined') {
@@ -302,6 +318,12 @@ $(function () {
                                     data-id="${item.id}"
                                     title="View Mapping Details">
                                 <i class="bi bi-eye"></i>
+                            </button>
+                            <button type="button"
+                                    class="btn-action-icon btn-action-edit btn-edit-mapping"
+                                    data-id="${item.id}"
+                                    title="Update Mapping">
+                                <i class="bi bi-pencil-square"></i>
                             </button>
                             <button type="button"
                                     class="btn-action-icon btn-action-delete btn-delete-mapping"
@@ -637,67 +659,88 @@ $(function () {
                 items = Array.isArray(list) ? list : [];
                 isLoading = false;
                 $input.prop('disabled', false).attr('placeholder', placeholder);
+            },
+            setSelected: function (id, label) {
+                if (id) {
+                    $hiddenId.val(id);
+                    $input.val(label || '');
+                    $clearBtn.show();
+                } else {
+                    $hiddenId.val('');
+                    $input.val('');
+                    $clearBtn.hide();
+                }
+                $dropdown.hide();
             }
         };
     }
 
-    const userSelect = createSearchableSelect({
-        wrapperSelector: '#createMappingUserWrapper',
-        inputSelector: '#createMappingUserSearch',
-        clearBtnSelector: '#clearUserSearchBtn',
-        hiddenIdSelector: '#createMappingUserId',
-        dropdownSelector: '#createMappingUserDropdown',
-        loadingText: 'Loading users...',
-        emptyText: 'No matching users found',
-        matchFn: function (u, term) {
-            return (u.name || '').toLowerCase().includes(term) ||
-                   (u.email || '').toLowerCase().includes(term) ||
-                   (u.userName || '').toLowerCase().includes(term);
-        },
-        renderOptionHtml: function (u) {
-            const displayName = escapeHtml(u.name || u.userName || `User #${u.id}`);
-            const email = escapeHtml(u.email || '');
-            return `<div class="fw-semibold text-dark small">${displayName}</div>` +
-                   (email ? `<div class="text-muted" style="font-size: 0.78rem;">${email}</div>` : '');
-        },
-        getLabel: function (u) {
-            return u.email
-                ? `${u.name || u.userName || 'User'} (${u.email})`
-                : (u.name || u.userName || `User #${u.id}`);
-        }
-    });
+    function userSelectConfig(prefix, clearBtnId) {
+        return {
+            wrapperSelector: `#${prefix}UserWrapper`,
+            inputSelector: `#${prefix}UserSearch`,
+            clearBtnSelector: `#${clearBtnId}`,
+            hiddenIdSelector: `#${prefix}UserId`,
+            dropdownSelector: `#${prefix}UserDropdown`,
+            loadingText: 'Loading users...',
+            emptyText: 'No matching users found',
+            matchFn: function (u, term) {
+                return (u.name || '').toLowerCase().includes(term) ||
+                       (u.email || '').toLowerCase().includes(term) ||
+                       (u.userName || '').toLowerCase().includes(term);
+            },
+            renderOptionHtml: function (u) {
+                const displayName = escapeHtml(u.name || u.userName || `User #${u.id}`);
+                const email = escapeHtml(u.email || '');
+                return `<div class="fw-semibold text-dark small">${displayName}</div>` +
+                       (email ? `<div class="text-muted" style="font-size: 0.78rem;">${email}</div>` : '');
+            },
+            getLabel: function (u) {
+                return u.email
+                    ? `${u.name || u.userName || 'User'} (${u.email})`
+                    : (u.name || u.userName || `User #${u.id}`);
+            }
+        };
+    }
 
-    const roleSelect = createSearchableSelect({
-        wrapperSelector: '#createMappingRoleWrapper',
-        inputSelector: '#createMappingRoleSearch',
-        clearBtnSelector: '#clearRoleSearchBtn',
-        hiddenIdSelector: '#createMappingRoleId',
-        dropdownSelector: '#createMappingRoleDropdown',
-        loadingText: 'Loading roles...',
-        emptyText: 'No matching roles found',
-        matchFn: function (r, term) {
-            return (r.name || '').toLowerCase().includes(term) ||
-                   (r.description || '').toLowerCase().includes(term);
-        },
-        renderOptionHtml: function (r) {
-            const safeName = escapeHtml(r.name || `Role #${r.id}`);
-            const desc = r.description ? escapeHtml(r.description) : '';
-            return `<div class="fw-semibold text-dark small">${safeName}</div>` +
-                   (desc ? `<div class="text-muted" style="font-size: 0.78rem;">${desc}</div>` : '');
-        },
-        getLabel: function (r) {
-            return r.name || `Role #${r.id}`;
-        }
-    });
+    function roleSelectConfig(prefix, clearBtnId) {
+        return {
+            wrapperSelector: `#${prefix}RoleWrapper`,
+            inputSelector: `#${prefix}RoleSearch`,
+            clearBtnSelector: `#${clearBtnId}`,
+            hiddenIdSelector: `#${prefix}RoleId`,
+            dropdownSelector: `#${prefix}RoleDropdown`,
+            loadingText: 'Loading roles...',
+            emptyText: 'No matching roles found',
+            matchFn: function (r, term) {
+                return (r.name || '').toLowerCase().includes(term) ||
+                       (r.description || '').toLowerCase().includes(term);
+            },
+            renderOptionHtml: function (r) {
+                const safeName = escapeHtml(r.name || `Role #${r.id}`);
+                const desc = r.description ? escapeHtml(r.description) : '';
+                return `<div class="fw-semibold text-dark small">${safeName}</div>` +
+                       (desc ? `<div class="text-muted" style="font-size: 0.78rem;">${desc}</div>` : '');
+            },
+            getLabel: function (r) {
+                return r.name || `Role #${r.id}`;
+            }
+        };
+    }
 
-    function loadUsersDropdown() {
+    const userSelect = createSearchableSelect(userSelectConfig('createMapping', 'clearUserSearchBtn'));
+    const roleSelect = createSearchableSelect(roleSelectConfig('createMapping', 'clearRoleSearchBtn'));
+    const editUserSelect = createSearchableSelect(userSelectConfig('editMapping', 'clearEditUserSearchBtn'));
+    const editRoleSelect = createSearchableSelect(roleSelectConfig('editMapping', 'clearEditRoleSearchBtn'));
+
+    function loadUsersDropdown(targetSelect, initialSelection) {
         const token = getAuthToken();
         const headers = { 'Accept': 'application/json' };
         if (token) {
             headers['Authorization'] = `Bearer ${token}`;
         }
 
-        userSelect.setLoading(true, 'Loading users...');
+        targetSelect.setLoading(true, 'Loading users...');
 
         $.ajax({
             url: GET_ALL_USERS_URL,
@@ -707,11 +750,17 @@ $(function () {
             cache: false,
             success: function (res) {
                 const users = (res && Array.isArray(res.data)) ? res.data : (Array.isArray(res) ? res : []);
-                userSelect.setItems(users, 'Search user by name, email, or username...');
+                targetSelect.setItems(users, 'Search user by name, email, or username...');
+                if (initialSelection && initialSelection.id) {
+                    targetSelect.setSelected(initialSelection.id, initialSelection.label);
+                }
             },
             error: function (xhr) {
                 console.error('[UserRoleMappings] Users dropdown load error:', xhr);
-                userSelect.setItems([], 'Failed to load users');
+                targetSelect.setItems([], 'Failed to load users');
+                if (initialSelection && initialSelection.id) {
+                    targetSelect.setSelected(initialSelection.id, initialSelection.label);
+                }
             }
         });
     }
@@ -721,14 +770,21 @@ $(function () {
         return Array.isArray(dataObj) ? dataObj : (dataObj && Array.isArray(dataObj.items) ? dataObj.items : []);
     }
 
-    function loadRolesDropdown() {
+    function loadRolesDropdown(targetSelect, initialSelection) {
         const token = getAuthToken();
         const headers = { 'Accept': 'application/json' };
         if (token) {
             headers['Authorization'] = `Bearer ${token}`;
         }
 
-        roleSelect.setLoading(true, 'Loading roles...');
+        targetSelect.setLoading(true, 'Loading roles...');
+
+        function applyRoles(res) {
+            targetSelect.setItems(extractRolesList(res), 'Search role by name...');
+            if (initialSelection && initialSelection.id) {
+                targetSelect.setSelected(initialSelection.id, initialSelection.label);
+            }
+        }
 
         $.ajax({
             url: GET_ALL_ROLES_URL,
@@ -736,9 +792,7 @@ $(function () {
             headers: headers,
             dataType: 'json',
             cache: false,
-            success: function (res) {
-                roleSelect.setItems(extractRolesList(res), 'Search role by name...');
-            },
+            success: applyRoles,
             error: function () {
                 $.ajax({
                     url: GET_ALL_ROLES_FALLBACK_URL,
@@ -747,12 +801,13 @@ $(function () {
                     headers: headers,
                     dataType: 'json',
                     cache: false,
-                    success: function (res) {
-                        roleSelect.setItems(extractRolesList(res), 'Search role by name...');
-                    },
+                    success: applyRoles,
                     error: function (xhr) {
                         console.error('[UserRoleMappings] Roles dropdown load error:', xhr);
-                        roleSelect.setItems([], 'Failed to load roles');
+                        targetSelect.setItems([], 'Failed to load roles');
+                        if (initialSelection && initialSelection.id) {
+                            targetSelect.setSelected(initialSelection.id, initialSelection.label);
+                        }
                     }
                 });
             }
@@ -761,8 +816,8 @@ $(function () {
 
     $btnOpenCreate.on('click', function () {
         $createAlert.addClass('d-none').text('');
-        loadUsersDropdown();
-        loadRolesDropdown();
+        loadUsersDropdown(userSelect);
+        loadRolesDropdown(roleSelect);
         if (createModalInstance) {
             createModalInstance.show();
         }
@@ -843,7 +898,103 @@ $(function () {
         });
     });
 
-    // 9. View Mapping Modal Handler
+    // 9. Update Mapping Handlers
+    $(document).on('click', '.btn-edit-mapping', function () {
+        const id = parseInt($(this).data('id'), 10);
+        const mapping = allFetchedMappings.find(function (m) { return m.id === id; });
+        if (!mapping) return;
+
+        $editAlert.addClass('d-none').text('');
+        $editMappingId.val(mapping.id);
+
+        const userLabel = mapping.userEmail
+            ? `${mapping.userName || 'User'} (${mapping.userEmail})`
+            : (mapping.userName || `User #${mapping.userId}`);
+
+        loadUsersDropdown(editUserSelect, { id: mapping.userId, label: userLabel });
+        loadRolesDropdown(editRoleSelect, { id: mapping.roleId, label: mapping.roleName || `Role #${mapping.roleId}` });
+
+        if (editModalInstance) {
+            editModalInstance.show();
+        }
+    });
+
+    $editForm.on('submit', function (e) {
+        e.preventDefault();
+        $editAlert.addClass('d-none').text('');
+
+        const id = parseInt($editMappingId.val(), 10);
+        const userId = parseInt($editUserId.val(), 10);
+        const roleId = parseInt($editRoleId.val(), 10);
+
+        if (!userId || userId <= 0) {
+            $editAlert.removeClass('d-none').text('Please search and select a user.');
+            $editUserSearch.trigger('focus');
+            return;
+        }
+
+        if (!roleId || roleId <= 0) {
+            $editAlert.removeClass('d-none').text('Please search and select a role.');
+            $editRoleSearch.trigger('focus');
+            return;
+        }
+
+        $btnSubmitEdit.prop('disabled', true);
+        $btnSubmitEditText.text('Updating...');
+
+        const token = getAuthToken();
+        const headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        };
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        const payload = {
+            id: id,
+            userId: userId,
+            roleId: roleId
+        };
+
+        $.ajax({
+            url: BASE_MAPPING_URL,
+            type: 'PUT',
+            data: JSON.stringify(payload),
+            headers: headers,
+            dataType: 'json',
+            success: function (res) {
+                if (res && res.succeeded === false) {
+                    $editAlert.removeClass('d-none').text(res.message || 'Failed to update user role mapping.');
+                    return;
+                }
+                if (editModalInstance) {
+                    editModalInstance.hide();
+                }
+                const successMsg = (res && res.message) ? res.message : 'User role mapping updated successfully.';
+                showToast(successMsg, true);
+                loadMappings();
+            },
+            error: function (xhr) {
+                let errorMsg = 'Failed to update user role mapping.';
+                if (xhr.status === 401) {
+                    errorMsg = 'Session expired or unauthorized. Please re-login.';
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                } else if (xhr.responseJSON && xhr.responseJSON.errors) {
+                    const firstKey = Object.keys(xhr.responseJSON.errors)[0];
+                    errorMsg = xhr.responseJSON.errors[firstKey][0] || errorMsg;
+                }
+                $editAlert.removeClass('d-none').text(errorMsg);
+            },
+            complete: function () {
+                $btnSubmitEdit.prop('disabled', false);
+                $btnSubmitEditText.text('Update Mapping');
+            }
+        });
+    });
+
+    // 10. View Mapping Modal Handler
     $(document).on('click', '.btn-view-mapping', function () {
         const id = parseInt($(this).data('id'), 10);
         const mapping = allFetchedMappings.find(function (m) { return m.id === id; });
