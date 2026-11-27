@@ -68,7 +68,8 @@
                 var isSettingsActive = (string.Equals(currentController, "Account", StringComparison.OrdinalIgnoreCase) &&
                                         string.Equals(currentAction, "ChangePassword", StringComparison.OrdinalIgnoreCase)) ||
                                        (string.Equals(currentController, "Settings", StringComparison.OrdinalIgnoreCase) &&
-                                        string.Equals(currentAction, "Roles", StringComparison.OrdinalIgnoreCase));
+                                        (string.Equals(currentAction, "Roles", StringComparison.OrdinalIgnoreCase) ||
+                                         string.Equals(currentAction, "UserRoleMappings", StringComparison.OrdinalIgnoreCase)));
             }
 
             <!-- Dashboard Item -->
@@ -210,6 +211,12 @@
                             <a asp-controller="Settings" asp-action="Roles" class="submenu-link">
                                 <i class="bi bi-shield-lock submenu-icon"></i>
                                 <span>Roles</span>
+                            </a>
+                        </li>
+                        <li class="submenu-item @(string.Equals(currentController, "Settings", StringComparison.OrdinalIgnoreCase) && string.Equals(currentAction, "UserRoleMappings", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                            <a asp-controller="Settings" asp-action="UserRoleMappings" class="submenu-link">
+                                <i class="bi bi-person-badge submenu-icon"></i>
+                                <span>User Role Mappings</span>
                             </a>
                         </li>
                     </ul>
