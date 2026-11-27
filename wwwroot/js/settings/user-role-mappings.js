@@ -54,12 +54,10 @@ $(function () {
     const $btnOpenCreate = $('#btnOpenCreateMappingModal');
     const $createForm = $('#createMappingForm');
     const $createAlert = $('#createMappingAlert');
-    const $createUserWrapper = $('#createMappingUserWrapper');
     const $createUserSearch = $('#createMappingUserSearch');
-    const $clearUserSearchBtn = $('#clearUserSearchBtn');
-    const $createUserDropdown = $('#createMappingUserDropdown');
     const $createUserId = $('#createMappingUserId');
-    const $createRoleSelect = $('#createMappingRoleId');
+    const $createRoleSearch = $('#createMappingRoleSearch');
+    const $createRoleId = $('#createMappingRoleId');
     const $btnSubmitCreate = $('#btnSubmitCreateMapping');
     const $btnSubmitCreateText = $('#btnSubmitCreateText');
 
@@ -97,8 +95,6 @@ $(function () {
     let hasNextPage = false;
     let isFetching = false;
     let pendingDeleteMappingId = null;
-    let allUsersList = [];
-    let isLoadingUsers = false;
 
     // 2. Helper Utilities
     function getAuthToken() {
@@ -486,43 +482,213 @@ $(function () {
         loadMappings();
     });
 
-    // 8. Create Mapping Handlers & Dropdown Loaders
-    function renderUserDropdown(filterText) {
-        if (isLoadingUsers) {
-            $createUserDropdown.html('<div class="user-search-empty">Loading users...</div>').show();
-            return;
+    // 8. Create Mapping Handlers & Searchable Selectors
+    function createSearchableSelect(config) {
+        const $wrapper = $(config.wrapperSelector);
+        const $input = $(config.inputSelector);
+        const $clearBtn = $(config.clearBtnSelector);
+        const $hiddenId = $(config.hiddenIdSelector);
+        const $dropdown = $(config.dropdownSelector);
+
+        let items = [];
+        let isLoading = false;
+        let currentMatches = [];
+        let highlightedIndex = -1;
+
+        function updateHighlight() {
+            const $options = $dropdown.find('.search-select-option');
+            $options.removeClass('highlighted');
+            if (highlightedIndex >= 0 && highlightedIndex < $options.length) {
+                const $target = $options.eq(highlightedIndex).addClass('highlighted');
+                const container = $dropdown[0];
+                const el = $target[0];
+                if (container && el) {
+                    const top = el.offsetTop;
+                    const bottom = top + el.offsetHeight;
+                    if (top < container.scrollTop) {
+                        container.scrollTop = top;
+                    } else if (bottom > container.scrollTop + container.clientHeight) {
+                        container.scrollTop = bottom - container.clientHeight;
+                    }
+                }
+            }
         }
 
-        const term = (filterText || '').trim().toLowerCase();
-        const matches = term === ''
-            ? allUsersList
-            : allUsersList.filter(function (u) {
-                const name = (u.name || '').toLowerCase();
-                const email = (u.email || '').toLowerCase();
-                const userName = (u.userName || '').toLowerCase();
-                return name.includes(term) || email.includes(term) || userName.includes(term);
+        function render(filterText) {
+            if (isLoading) {
+                $dropdown.html(`<div class="search-select-empty">${escapeHtml(config.loadingText)}</div>`).show();
+                currentMatches = [];
+                highlightedIndex = -1;
+                return;
+            }
+
+            const term = (filterText || '').trim().toLowerCase();
+            currentMatches = term === ''
+                ? items
+                : items.filter(function (item) { return config.matchFn(item, term); });
+
+            if (currentMatches.length === 0) {
+                $dropdown.html(`<div class="search-select-empty">${escapeHtml(config.emptyText)}</div>`).show();
+                highlightedIndex = -1;
+                return;
+            }
+
+            const selectedId = parseInt($hiddenId.val(), 10);
+            let html = '';
+            currentMatches.forEach(function (item, idx) {
+                const isSelected = item.id === selectedId ? 'selected' : '';
+                html += `<div class="search-select-option ${isSelected}" data-index="${idx}">${config.renderOptionHtml(item)}</div>`;
             });
 
-        if (matches.length === 0) {
-            $createUserDropdown.html('<div class="user-search-empty">No matching users found</div>').show();
-            return;
+            $dropdown.html(html).show();
+            highlightedIndex = 0;
+            updateHighlight();
         }
 
-        const selectedId = parseInt($createUserId.val(), 10);
-        let html = '';
-        matches.forEach(function (u) {
+        function selectItem(item) {
+            if (!item) return;
+            $hiddenId.val(item.id);
+            $input.val(config.getLabel(item));
+            $clearBtn.show();
+            $dropdown.hide();
+            highlightedIndex = -1;
+        }
+
+        $input.on('focus', function () {
+            render($hiddenId.val() ? '' : $(this).val());
+        });
+
+        $input.on('input', function () {
+            const val = $(this).val();
+            $hiddenId.val('');
+            if (val.length > 0) {
+                $clearBtn.show();
+            } else {
+                $clearBtn.hide();
+            }
+            render(val);
+        });
+
+        $input.on('keydown', function (e) {
+            const isOpen = $dropdown.is(':visible');
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (!isOpen) {
+                    render($hiddenId.val() ? '' : $(this).val());
+                    return;
+                }
+                if (currentMatches.length > 0) {
+                    highlightedIndex = (highlightedIndex + 1) % currentMatches.length;
+                    updateHighlight();
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (!isOpen) {
+                    render($hiddenId.val() ? '' : $(this).val());
+                    return;
+                }
+                if (currentMatches.length > 0) {
+                    highlightedIndex = highlightedIndex <= 0 ? currentMatches.length - 1 : highlightedIndex - 1;
+                    updateHighlight();
+                }
+            } else if (e.key === 'Enter') {
+                if (isOpen && highlightedIndex >= 0 && highlightedIndex < currentMatches.length) {
+                    e.preventDefault();
+                    selectItem(currentMatches[highlightedIndex]);
+                }
+            } else if (e.key === 'Escape') {
+                if (isOpen) {
+                    e.stopPropagation();
+                    $dropdown.hide();
+                }
+            }
+        });
+
+        $clearBtn.on('click', function () {
+            $input.val('');
+            $hiddenId.val('');
+            $(this).hide();
+            render('');
+            $input.trigger('focus');
+        });
+
+        $dropdown.on('click', '.search-select-option', function () {
+            const idx = parseInt($(this).data('index'), 10);
+            if (!isNaN(idx) && currentMatches[idx]) {
+                selectItem(currentMatches[idx]);
+            }
+        });
+
+        $(document).on('click', function (e) {
+            if ($wrapper.length && !$(e.target).closest(config.wrapperSelector).length) {
+                $dropdown.hide();
+            }
+        });
+
+        return {
+            setLoading: function (loading, placeholder) {
+                isLoading = loading;
+                $input.val('').prop('disabled', loading).attr('placeholder', placeholder);
+                $hiddenId.val('');
+                $clearBtn.hide();
+                $dropdown.hide();
+            },
+            setItems: function (list, placeholder) {
+                items = Array.isArray(list) ? list : [];
+                isLoading = false;
+                $input.prop('disabled', false).attr('placeholder', placeholder);
+            }
+        };
+    }
+
+    const userSelect = createSearchableSelect({
+        wrapperSelector: '#createMappingUserWrapper',
+        inputSelector: '#createMappingUserSearch',
+        clearBtnSelector: '#clearUserSearchBtn',
+        hiddenIdSelector: '#createMappingUserId',
+        dropdownSelector: '#createMappingUserDropdown',
+        loadingText: 'Loading users...',
+        emptyText: 'No matching users found',
+        matchFn: function (u, term) {
+            return (u.name || '').toLowerCase().includes(term) ||
+                   (u.email || '').toLowerCase().includes(term) ||
+                   (u.userName || '').toLowerCase().includes(term);
+        },
+        renderOptionHtml: function (u) {
             const displayName = escapeHtml(u.name || u.userName || `User #${u.id}`);
             const email = escapeHtml(u.email || '');
-            const isActive = u.id === selectedId ? 'active' : '';
-            html += `
-                <div class="user-search-option ${isActive}" data-id="${u.id}">
-                    <div class="fw-semibold text-dark small">${displayName}</div>
-                    ${email ? `<div class="text-muted" style="font-size: 0.78rem;">${email}</div>` : ''}
-                </div>
-            `;
-        });
-        $createUserDropdown.html(html).show();
-    }
+            return `<div class="fw-semibold text-dark small">${displayName}</div>` +
+                   (email ? `<div class="text-muted" style="font-size: 0.78rem;">${email}</div>` : '');
+        },
+        getLabel: function (u) {
+            return u.email
+                ? `${u.name || u.userName || 'User'} (${u.email})`
+                : (u.name || u.userName || `User #${u.id}`);
+        }
+    });
+
+    const roleSelect = createSearchableSelect({
+        wrapperSelector: '#createMappingRoleWrapper',
+        inputSelector: '#createMappingRoleSearch',
+        clearBtnSelector: '#clearRoleSearchBtn',
+        hiddenIdSelector: '#createMappingRoleId',
+        dropdownSelector: '#createMappingRoleDropdown',
+        loadingText: 'Loading roles...',
+        emptyText: 'No matching roles found',
+        matchFn: function (r, term) {
+            return (r.name || '').toLowerCase().includes(term) ||
+                   (r.description || '').toLowerCase().includes(term);
+        },
+        renderOptionHtml: function (r) {
+            const safeName = escapeHtml(r.name || `Role #${r.id}`);
+            const desc = r.description ? escapeHtml(r.description) : '';
+            return `<div class="fw-semibold text-dark small">${safeName}</div>` +
+                   (desc ? `<div class="text-muted" style="font-size: 0.78rem;">${desc}</div>` : '');
+        },
+        getLabel: function (r) {
+            return r.name || `Role #${r.id}`;
+        }
+    });
 
     function loadUsersDropdown() {
         const token = getAuthToken();
@@ -531,11 +697,7 @@ $(function () {
             headers['Authorization'] = `Bearer ${token}`;
         }
 
-        isLoadingUsers = true;
-        $createUserSearch.val('').prop('disabled', true).attr('placeholder', 'Loading users...');
-        $createUserId.val('');
-        $clearUserSearchBtn.hide();
-        $createUserDropdown.hide();
+        userSelect.setLoading(true, 'Loading users...');
 
         $.ajax({
             url: GET_ALL_USERS_URL,
@@ -544,76 +706,19 @@ $(function () {
             dataType: 'json',
             cache: false,
             success: function (res) {
-                allUsersList = (res && Array.isArray(res.data)) ? res.data : (Array.isArray(res) ? res : []);
-                isLoadingUsers = false;
-                $createUserSearch.prop('disabled', false).attr('placeholder', 'Search user by name, email, or username...');
+                const users = (res && Array.isArray(res.data)) ? res.data : (Array.isArray(res) ? res : []);
+                userSelect.setItems(users, 'Search user by name, email, or username...');
             },
             error: function (xhr) {
                 console.error('[UserRoleMappings] Users dropdown load error:', xhr);
-                allUsersList = [];
-                isLoadingUsers = false;
-                $createUserSearch.prop('disabled', false).attr('placeholder', 'Failed to load users');
+                userSelect.setItems([], 'Failed to load users');
             }
         });
     }
 
-    $createUserSearch.on('focus', function () {
-        if ($createUserId.val()) {
-            renderUserDropdown('');
-        } else {
-            renderUserDropdown($(this).val());
-        }
-    });
-
-    $createUserSearch.on('input', function () {
-        const val = $(this).val();
-        $createUserId.val('');
-        if (val.length > 0) {
-            $clearUserSearchBtn.show();
-        } else {
-            $clearUserSearchBtn.hide();
-        }
-        renderUserDropdown(val);
-    });
-
-    $clearUserSearchBtn.on('click', function () {
-        $createUserSearch.val('');
-        $createUserId.val('');
-        $(this).hide();
-        renderUserDropdown('');
-        $createUserSearch.trigger('focus');
-    });
-
-    $(document).on('click', '.user-search-option', function () {
-        const id = parseInt($(this).data('id'), 10);
-        const user = allUsersList.find(function (u) { return u.id === id; });
-        if (!user) return;
-
-        const label = user.email
-            ? `${user.name || user.userName || 'User'} (${user.email})`
-            : (user.name || user.userName || `User #${user.id}`);
-
-        $createUserId.val(user.id);
-        $createUserSearch.val(label);
-        $clearUserSearchBtn.show();
-        $createUserDropdown.hide();
-    });
-
-    $(document).on('click', function (e) {
-        if ($createUserWrapper.length && !$(e.target).closest('#createMappingUserWrapper').length) {
-            $createUserDropdown.hide();
-        }
-    });
-
-    function populateRolesSelect(res) {
+    function extractRolesList(res) {
         const dataObj = res && res.data ? res.data : res;
-        const roles = Array.isArray(dataObj) ? dataObj : (dataObj && Array.isArray(dataObj.items) ? dataObj.items : []);
-        let optionsHtml = '<option value="">-- Select Role --</option>';
-        roles.forEach(function (r) {
-            const safeName = escapeHtml(r.name || `Role #${r.id}`);
-            optionsHtml += `<option value="${r.id}">${safeName}</option>`;
-        });
-        $createRoleSelect.html(optionsHtml).prop('disabled', false);
+        return Array.isArray(dataObj) ? dataObj : (dataObj && Array.isArray(dataObj.items) ? dataObj.items : []);
     }
 
     function loadRolesDropdown() {
@@ -623,7 +728,7 @@ $(function () {
             headers['Authorization'] = `Bearer ${token}`;
         }
 
-        $createRoleSelect.html('<option value="">Loading roles...</option>').prop('disabled', true);
+        roleSelect.setLoading(true, 'Loading roles...');
 
         $.ajax({
             url: GET_ALL_ROLES_URL,
@@ -632,7 +737,7 @@ $(function () {
             dataType: 'json',
             cache: false,
             success: function (res) {
-                populateRolesSelect(res);
+                roleSelect.setItems(extractRolesList(res), 'Search role by name...');
             },
             error: function () {
                 $.ajax({
@@ -643,11 +748,11 @@ $(function () {
                     dataType: 'json',
                     cache: false,
                     success: function (res) {
-                        populateRolesSelect(res);
+                        roleSelect.setItems(extractRolesList(res), 'Search role by name...');
                     },
                     error: function (xhr) {
                         console.error('[UserRoleMappings] Roles dropdown load error:', xhr);
-                        $createRoleSelect.html('<option value="">Failed to load roles</option>').prop('disabled', false);
+                        roleSelect.setItems([], 'Failed to load roles');
                     }
                 });
             }
@@ -668,7 +773,7 @@ $(function () {
         $createAlert.addClass('d-none').text('');
 
         const userId = parseInt($createUserId.val(), 10);
-        const roleId = parseInt($createRoleSelect.val(), 10);
+        const roleId = parseInt($createRoleId.val(), 10);
 
         if (!userId || userId <= 0) {
             $createAlert.removeClass('d-none').text('Please search and select a user.');
@@ -677,8 +782,8 @@ $(function () {
         }
 
         if (!roleId || roleId <= 0) {
-            $createAlert.removeClass('d-none').text('Please select a role.');
-            $createRoleSelect.trigger('focus');
+            $createAlert.removeClass('d-none').text('Please search and select a role.');
+            $createRoleSearch.trigger('focus');
             return;
         }
 

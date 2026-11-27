@@ -325,17 +325,17 @@
         text-align: right;
     }
 
-    /* Searchable User Selector in Modal */
-    .user-search-select-wrapper {
+    /* Searchable Selector in Modal */
+    .search-select-wrapper {
         position: relative;
     }
 
-    .user-search-select-input {
+    .search-select-input {
         padding-left: 2.35rem;
         padding-right: 2.2rem;
     }
 
-    .user-search-select-icon {
+    .search-select-icon {
         position: absolute;
         left: 12px;
         top: 50%;
@@ -345,7 +345,7 @@
         font-size: 0.9rem;
     }
 
-    .user-search-select-clear {
+    .search-select-clear {
         position: absolute;
         right: 10px;
         top: 50%;
@@ -358,11 +358,11 @@
         display: none;
     }
 
-    .user-search-select-clear:hover {
+    .search-select-clear:hover {
         color: #ef4444;
     }
 
-    .user-search-dropdown {
+    .search-select-dropdown {
         position: absolute;
         top: calc(100% + 4px);
         left: 0;
@@ -377,23 +377,31 @@
         display: none;
     }
 
-    .user-search-option {
+    .search-select-option {
         padding: 0.6rem 0.9rem;
         cursor: pointer;
         border-bottom: 1px solid #f1f5f9;
         transition: background-color 0.12s ease;
     }
 
-    .user-search-option:last-child {
+    .search-select-option:last-child {
         border-bottom: none;
     }
 
-    .user-search-option:hover,
-    .user-search-option.active {
+    .search-select-option:hover,
+    .search-select-option.highlighted {
+        background-color: #dbeafe;
+    }
+
+    .search-select-option.selected {
         background-color: #eff6ff;
     }
 
-    .user-search-empty {
+    .search-select-option.selected.highlighted {
+        background-color: #dbeafe;
+    }
+
+    .search-select-empty {
         padding: 0.75rem 0.9rem;
         font-size: 0.85rem;
         color: #64748b;
@@ -569,31 +577,44 @@
                         <label for="createMappingUserSearch" class="form-label small fw-bold text-dark mb-1">
                             User <span class="text-danger">*</span>
                         </label>
-                        <div class="user-search-select-wrapper" id="createMappingUserWrapper">
-                            <i class="bi bi-search user-search-select-icon"></i>
+                        <div class="search-select-wrapper" id="createMappingUserWrapper">
+                            <i class="bi bi-search search-select-icon"></i>
                             <input type="text"
-                                   class="form-control rounded-3 user-search-select-input"
+                                   class="form-control rounded-3 search-select-input"
                                    id="createMappingUserSearch"
                                    placeholder="Search user by name, email, or username..."
                                    autocomplete="off" />
                             <button type="button"
-                                    class="user-search-select-clear"
+                                    class="search-select-clear"
                                     id="clearUserSearchBtn"
                                     title="Clear selected user">
                                 <i class="bi bi-x-lg"></i>
                             </button>
                             <input type="hidden" id="createMappingUserId" name="UserId" />
-                            <div class="user-search-dropdown" id="createMappingUserDropdown"></div>
+                            <div class="search-select-dropdown" id="createMappingUserDropdown"></div>
                         </div>
                     </div>
 
                     <div class="mb-2">
-                        <label for="createMappingRoleId" class="form-label small fw-bold text-dark mb-1">
+                        <label for="createMappingRoleSearch" class="form-label small fw-bold text-dark mb-1">
                             Role <span class="text-danger">*</span>
                         </label>
-                        <select class="form-select rounded-3" id="createMappingRoleId" name="RoleId" required>
-                            <option value="">-- Select Role --</option>
-                        </select>
+                        <div class="search-select-wrapper" id="createMappingRoleWrapper">
+                            <i class="bi bi-search search-select-icon"></i>
+                            <input type="text"
+                                   class="form-control rounded-3 search-select-input"
+                                   id="createMappingRoleSearch"
+                                   placeholder="Search role by name..."
+                                   autocomplete="off" />
+                            <button type="button"
+                                    class="search-select-clear"
+                                    id="clearRoleSearchBtn"
+                                    title="Clear selected role">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                            <input type="hidden" id="createMappingRoleId" name="RoleId" />
+                            <div class="search-select-dropdown" id="createMappingRoleDropdown"></div>
+                        </div>
                     </div>
                 </div>
 
