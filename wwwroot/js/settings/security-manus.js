@@ -20,6 +20,7 @@ $(function () {
     }
 
     const GET_ALL_URL = `${apiBaseUrl}/api/SecurityManu/GetAll`;
+    const GET_ALL_PARENT_MENUS_URL = `${apiBaseUrl}/api/SecurityManu/GetAllParentMenus`;
     const BASE_SECMANU_URL = `${apiBaseUrl}/api/SecurityManu`;
 
     // Table & States
@@ -41,6 +42,29 @@ $(function () {
     const $pageSizeFilter = $('#filterPageSize');
     const $btnResetFilters = $('#btnResetFilters');
     const $btnRetry = $('#btnRetrySecManu');
+
+    // Create Modal
+    const $createModalEl = $('#createSecManuModal');
+    let createModalInstance = null;
+    if ($createModalEl.length && typeof bootstrap !== 'undefined') {
+        createModalInstance = new bootstrap.Modal($createModalEl[0]);
+    }
+
+    const $btnOpenCreate = $('#btnOpenCreateSecManuModal');
+    const $createForm = $('#createSecManuForm');
+    const $createAlert = $('#createSecManuAlert');
+    const $createParentManuId = $('#createParentManuId');
+    const $createParentMenuSearch = $('#createParentMenuSearch');
+    const $clearCreateParentMenu = $('#clearCreateParentMenu');
+    const $createParentMenuDropdown = $('#createParentMenuDropdown');
+    const $createManuName = $('#createManuName');
+    const $createControllerName = $('#createControllerName');
+    const $createActionName = $('#createActionName');
+    const $createIcon = $('#createIcon');
+    const $createIconPreview = $('#createIconPreview');
+    const $createSort = $('#createSort');
+    const $btnSubmitCreate = $('#btnSubmitCreateSecManu');
+    const $btnSubmitCreateText = $('#btnSubmitCreateText');
 
     // View Modal
     const $viewModalEl = $('#viewSecManuModal');
@@ -78,6 +102,9 @@ $(function () {
     let hasNextPage = false;
     let isFetching = false;
     let pendingDeleteId = null;
+    let parentMenusList = [];
+    let filteredParentMenus = [];
+    let highlightedParentIndex = -1;
 
     // 2. Helper Utilities
     function getAuthToken() {
@@ -506,6 +533,278 @@ $(function () {
         if (viewModalInstance) {
             viewModalInstance.show();
         }
+    });
+
+    // 8.5. Create SecurityManu & Searchable Parent Menu Combobox
+    function loadParentMenus() {
+        const token = getAuthToken();
+        const headers = { 'Accept': 'application/json' };
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        $.ajax({
+            url: GET_ALL_PARENT_MENUS_URL,
+            type: 'GET',
+            dataType: 'json',
+            headers: headers,
+            cache: false,
+            success: function (res) {
+                if (res && res.succeeded !== false && Array.isArray(res.data)) {
+                    parentMenusList = res.data;
+                } else if (Array.isArray(res)) {
+                    parentMenusList = res;
+                } else {
+                    parentMenusList = [];
+                }
+                renderParentMenuDropdown($createParentMenuSearch.val());
+            },
+            error: function (xhr) {
+                console.error('[SecurityManus] Failed to load parent menus:', xhr);
+                parentMenusList = [];
+            }
+        });
+    }
+
+    function renderParentMenuDropdown(filterText) {
+        const query = (filterText || '').trim().toLowerCase();
+        filteredParentMenus = parentMenusList.filter(function (pm) {
+            const name = (pm.manuName || '').toLowerCase();
+            return !query || name.includes(query);
+        });
+
+        highlightedParentIndex = filteredParentMenus.length > 0 ? 0 : -1;
+        $createParentMenuDropdown.empty();
+
+        if (filteredParentMenus.length === 0) {
+            $createParentMenuDropdown.append('<li class="parent-menu-empty">No matching parent menus</li>');
+            return;
+        }
+
+        const selectedId = $createParentManuId.val();
+        filteredParentMenus.forEach(function (pm, idx) {
+            const isSelected = String(pm.id) === String(selectedId);
+            const isActive = idx === highlightedParentIndex;
+            const iconCls = sanitizeIconClass(pm.icon);
+            $createParentMenuDropdown.append(`
+                <li class="parent-menu-option ${isActive ? 'active' : ''} ${isSelected ? 'selected' : ''}"
+                    data-index="${idx}"
+                    data-id="${pm.id}"
+                    role="option"
+                    aria-selected="${isSelected ? 'true' : 'false'}">
+                    <span class="d-flex align-items-center gap-2">
+                        <i class="${iconCls} text-primary"></i>
+                        <span>${escapeHtml(pm.manuName || 'Unnamed')}</span>
+                    </span>
+                    <span class="text-muted small">#${pm.id}</span>
+                </li>
+            `);
+        });
+    }
+
+    function openParentDropdown() {
+        renderParentMenuDropdown($createParentMenuSearch.val());
+        $createParentMenuDropdown.addClass('show');
+        $createParentMenuSearch.attr('aria-expanded', 'true');
+    }
+
+    function closeParentDropdown() {
+        $createParentMenuDropdown.removeClass('show');
+        $createParentMenuSearch.attr('aria-expanded', 'false');
+        highlightedParentIndex = -1;
+    }
+
+    function updateParentHighlight() {
+        const $options = $createParentMenuDropdown.find('.parent-menu-option');
+        $options.removeClass('active');
+        if (highlightedParentIndex >= 0 && highlightedParentIndex < $options.length) {
+            const $active = $options.eq(highlightedParentIndex);
+            $active.addClass('active');
+            $active[0].scrollIntoView({ block: 'nearest' });
+        }
+    }
+
+    function selectParentMenu(item) {
+        if (!item) return;
+        $createParentManuId.val(item.id);
+        $createParentMenuSearch.val(item.manuName || '');
+        $clearCreateParentMenu.show();
+        closeParentDropdown();
+    }
+
+    $createParentMenuSearch.on('focus', function () {
+        openParentDropdown();
+    });
+
+    $createParentMenuSearch.on('input', function () {
+        const val = $(this).val();
+        $createParentManuId.val('');
+        if (val.trim().length > 0) {
+            $clearCreateParentMenu.show();
+        } else {
+            $clearCreateParentMenu.hide();
+        }
+        openParentDropdown();
+    });
+
+    $createParentMenuSearch.on('keydown', function (e) {
+        const isOpen = $createParentMenuDropdown.hasClass('show');
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (!isOpen) {
+                openParentDropdown();
+                return;
+            }
+            if (filteredParentMenus.length > 0) {
+                highlightedParentIndex = (highlightedParentIndex + 1) % filteredParentMenus.length;
+                updateParentHighlight();
+            }
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (!isOpen) {
+                openParentDropdown();
+                return;
+            }
+            if (filteredParentMenus.length > 0) {
+                highlightedParentIndex = (highlightedParentIndex - 1 + filteredParentMenus.length) % filteredParentMenus.length;
+                updateParentHighlight();
+            }
+        } else if (e.key === 'Enter') {
+            if (isOpen && highlightedParentIndex >= 0 && highlightedParentIndex < filteredParentMenus.length) {
+                e.preventDefault();
+                selectParentMenu(filteredParentMenus[highlightedParentIndex]);
+            }
+        } else if (e.key === 'Escape') {
+            if (isOpen) {
+                e.preventDefault();
+                closeParentDropdown();
+            }
+        }
+    });
+
+    $(document).on('mousedown', '.parent-menu-option', function (e) {
+        e.preventDefault();
+        const idx = parseInt($(this).data('index'), 10);
+        if (!isNaN(idx) && filteredParentMenus[idx]) {
+            selectParentMenu(filteredParentMenus[idx]);
+        }
+    });
+
+    $clearCreateParentMenu.on('click', function () {
+        $createParentManuId.val('');
+        $createParentMenuSearch.val('');
+        $(this).hide();
+        $createParentMenuSearch.trigger('focus');
+        openParentDropdown();
+    });
+
+    $(document).on('click', function (e) {
+        if (!$(e.target).closest('#createParentMenuCombobox').length) {
+            closeParentDropdown();
+        }
+    });
+
+    $createIcon.on('input', function () {
+        const iconCls = sanitizeIconClass($(this).val());
+        $createIconPreview.html(`<i class="${iconCls}"></i>`);
+    });
+
+    $btnOpenCreate.on('click', function () {
+        $createAlert.addClass('d-none').text('');
+        $createParentManuId.val('');
+        $createParentMenuSearch.val('');
+        $clearCreateParentMenu.hide();
+        closeParentDropdown();
+        $createManuName.val('');
+        $createControllerName.val('');
+        $createActionName.val('');
+        $createIcon.val('');
+        $createIconPreview.html('<i class="bi bi-menu-button-wide"></i>');
+        $createSort.val('1');
+
+        loadParentMenus();
+
+        if (createModalInstance) {
+            createModalInstance.show();
+            setTimeout(function () { $createManuName.trigger('focus'); }, 200);
+        }
+    });
+
+    $createForm.on('submit', function (e) {
+        e.preventDefault();
+        $createAlert.addClass('d-none').text('');
+
+        const manuName = $createManuName.val().trim();
+        if (!manuName) {
+            $createAlert.removeClass('d-none').text('Menu Name is required.');
+            $createManuName.trigger('focus');
+            return;
+        }
+
+        const parentIdRaw = $createParentManuId.val();
+        const parentManuId = parentIdRaw ? parseInt(parentIdRaw, 10) : null;
+        const sortParsed = parseInt($createSort.val(), 10);
+        const sortVal = isNaN(sortParsed) ? 0 : sortParsed;
+
+        const payload = {
+            id: 0,
+            parentManuId: parentManuId,
+            manuName: manuName,
+            controllerName: $createControllerName.val().trim(),
+            actionName: $createActionName.val().trim(),
+            icon: $createIcon.val().trim(),
+            sort: sortVal
+        };
+
+        $btnSubmitCreate.prop('disabled', true);
+        $btnSubmitCreateText.text('Saving...');
+
+        const token = getAuthToken();
+        const headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        };
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        $.ajax({
+            url: BASE_SECMANU_URL,
+            type: 'POST',
+            data: JSON.stringify(payload),
+            headers: headers,
+            dataType: 'json',
+            success: function (res) {
+                if (res && res.succeeded === false) {
+                    $createAlert.removeClass('d-none').text(res.message || 'Failed to create security menu.');
+                    return;
+                }
+                if (createModalInstance) {
+                    createModalInstance.hide();
+                }
+                const successMsg = (res && res.message) ? res.message : 'Security menu created successfully.';
+                showToast(successMsg, true);
+                currentPageNumber = 1;
+                loadSecurityManus();
+            },
+            error: function (xhr) {
+                let errorMsg = 'Failed to create security menu.';
+                if (xhr.status === 401) {
+                    errorMsg = 'Session expired or unauthorized. Please re-login.';
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                } else if (xhr.responseJSON && xhr.responseJSON.errors) {
+                    const firstKey = Object.keys(xhr.responseJSON.errors)[0];
+                    errorMsg = xhr.responseJSON.errors[firstKey][0] || errorMsg;
+                }
+                $createAlert.removeClass('d-none').text(errorMsg);
+            },
+            complete: function () {
+                $btnSubmitCreate.prop('disabled', false);
+                $btnSubmitCreateText.text('Save Menu');
+            }
+        });
     });
 
     // 9. Delete SecurityManu Handlers

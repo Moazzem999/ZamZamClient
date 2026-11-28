@@ -393,6 +393,91 @@
         color: #0f172a;
         text-align: right;
     }
+
+    /* Searchable Parent Menu Dropdown */
+    .parent-menu-combobox {
+        position: relative;
+    }
+
+    .parent-menu-input-wrap {
+        position: relative;
+    }
+
+    .parent-menu-input-wrap input {
+        padding-right: 2.25rem;
+    }
+
+    .parent-menu-clear-btn {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: #94a3b8;
+        cursor: pointer;
+        padding: 0;
+        display: none;
+        line-height: 1;
+    }
+
+    .parent-menu-clear-btn:hover {
+        color: #ef4444;
+    }
+
+    .parent-menu-dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+        max-height: 220px;
+        overflow-y: auto;
+        z-index: 1060;
+        display: none;
+        padding: 0.35rem;
+        list-style: none;
+        margin: 0;
+    }
+
+    .parent-menu-dropdown.show {
+        display: block;
+    }
+
+    .parent-menu-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.55rem 0.75rem;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.88rem;
+        color: #1e293b;
+        transition: background-color 0.12s ease;
+    }
+
+    .parent-menu-option:hover,
+    .parent-menu-option.active {
+        background-color: #eff6ff;
+        color: #1d4ed8;
+    }
+
+    .parent-menu-option.selected {
+        font-weight: 600;
+        background-color: #dbeafe;
+        color: #1e40af;
+    }
+
+    .parent-menu-empty {
+        padding: 0.65rem 0.75rem;
+        font-size: 0.85rem;
+        color: #64748b;
+        text-align: center;
+    }
 </style>
 
 <!-- Page Root Container -->
@@ -412,6 +497,12 @@
         <div>
             <h1 class="dashboard-title">SecurityManus</h1>
             <p class="dashboard-subtitle">View and search security menu items, hierarchy, icons, and controller/action routes.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 shadow-sm fw-semibold" id="btnOpenCreateSecManuModal" title="Create New Menu">
+                <i class="bi bi-plus-lg"></i>
+                <span>Create Menu</span>
+            </button>
         </div>
     </div>
 
@@ -532,6 +623,134 @@
 
     </div>
 
+</div>
+
+<!-- Create SecurityManu Modal -->
+<div class="modal fade" id="createSecManuModal" tabindex="-1" aria-labelledby="createSecManuModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header border-bottom px-4 py-3 bg-light d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-primary text-white p-2 rounded-3 fs-6">
+                        <i class="bi bi-plus-lg"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark m-0" id="createSecManuModalTitle">Create Menu</h5>
+                        <small class="text-muted">Add a new security menu item</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form id="createSecManuForm" novalidate>
+                <div class="modal-body p-4">
+                    <div class="alert alert-danger py-2 px-3 small rounded-3 d-none mb-3" id="createSecManuAlert" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label for="createParentMenuSearch" class="form-label small fw-bold text-dark mb-1">
+                            Parent Menu
+                        </label>
+                        <div class="parent-menu-combobox" id="createParentMenuCombobox">
+                            <input type="hidden" id="createParentManuId" name="ParentManuId" value="" />
+                            <div class="parent-menu-input-wrap">
+                                <input type="text"
+                                       class="form-control rounded-3"
+                                       id="createParentMenuSearch"
+                                       placeholder="Search parent menu (leave empty for root)..."
+                                       autocomplete="off"
+                                       role="combobox"
+                                       aria-expanded="false"
+                                       aria-autocomplete="list"
+                                       aria-controls="createParentMenuDropdown" />
+                                <button type="button" class="parent-menu-clear-btn" id="clearCreateParentMenu" title="Clear parent menu">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                            <ul class="parent-menu-dropdown" id="createParentMenuDropdown" role="listbox"></ul>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="createManuName" class="form-label small fw-bold text-dark mb-1">
+                            Menu Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               class="form-control rounded-3"
+                               id="createManuName"
+                               name="ManuName"
+                               maxlength="100"
+                               placeholder="e.g. Brand Image"
+                               required />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="createControllerName" class="form-label small fw-bold text-dark mb-1">
+                                Controller Name
+                            </label>
+                            <input type="text"
+                                   class="form-control rounded-3"
+                                   id="createControllerName"
+                                   name="ControllerName"
+                                   maxlength="100"
+                                   placeholder="e.g. Dashboard" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="createActionName" class="form-label small fw-bold text-dark mb-1">
+                                Action Name
+                            </label>
+                            <input type="text"
+                                   class="form-control rounded-3"
+                                   id="createActionName"
+                                   name="ActionName"
+                                   maxlength="100"
+                                   placeholder="e.g. BrandImages" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-2">
+                        <div class="col-md-8">
+                            <label for="createIcon" class="form-label small fw-bold text-dark mb-1">
+                                Icon Class
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light rounded-start-3" id="createIconPreview">
+                                    <i class="bi bi-menu-button-wide"></i>
+                                </span>
+                                <input type="text"
+                                       class="form-control rounded-end-3"
+                                       id="createIcon"
+                                       name="Icon"
+                                       maxlength="100"
+                                       placeholder="e.g. bi bi-image submenu-icon" />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="createSort" class="form-label small fw-bold text-dark mb-1">
+                                Sort Order
+                            </label>
+                            <input type="number"
+                                   class="form-control rounded-3"
+                                   id="createSort"
+                                   name="Sort"
+                                   min="0"
+                                   value="1" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top px-4 py-3 bg-light d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-outline-secondary px-3 py-2 rounded-3 fw-semibold" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold d-inline-flex align-items-center gap-2" id="btnSubmitCreateSecManu">
+                        <i class="bi bi-check-lg"></i>
+                        <span id="btnSubmitCreateText">Save Menu</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 
 <!-- View SecurityManu Details Modal -->
