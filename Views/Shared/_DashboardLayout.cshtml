@@ -69,7 +69,8 @@
                                         string.Equals(currentAction, "ChangePassword", StringComparison.OrdinalIgnoreCase)) ||
                                        (string.Equals(currentController, "Settings", StringComparison.OrdinalIgnoreCase) &&
                                         (string.Equals(currentAction, "Roles", StringComparison.OrdinalIgnoreCase) ||
-                                         string.Equals(currentAction, "UserRoleMappings", StringComparison.OrdinalIgnoreCase)));
+                                         string.Equals(currentAction, "UserRoleMappings", StringComparison.OrdinalIgnoreCase) ||
+                                         string.Equals(currentAction, "SecurityManus", StringComparison.OrdinalIgnoreCase)));
             }
 
             <!-- Dashboard Item -->
@@ -217,6 +218,12 @@
                             <a asp-controller="Settings" asp-action="UserRoleMappings" class="submenu-link">
                                 <i class="bi bi-person-badge submenu-icon"></i>
                                 <span>User Role Mappings</span>
+                            </a>
+                        </li>
+                        <li class="submenu-item @(string.Equals(currentController, "Settings", StringComparison.OrdinalIgnoreCase) && string.Equals(currentAction, "SecurityManus", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                            <a asp-controller="Settings" asp-action="SecurityManus" class="submenu-link">
+                                <i class="bi bi-menu-button-wide submenu-icon"></i>
+                                <span>SecurityManus</span>
                             </a>
                         </li>
                     </ul>
