@@ -1,0 +1,419 @@
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "RolePermissions - Settings";
+    var apiBaseUrl = ViewBag.ApiBaseUrl ?? "https://localhost:7148";
+}
+
+<style>
+    /* Role Search Card */
+    .roleperm-filter-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 1.25rem 1.5rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        margin-bottom: 1.5rem;
+    }
+
+    .role-combobox {
+        position: relative;
+        flex: 1 1 340px;
+        max-width: 480px;
+    }
+
+    .role-input-wrap {
+        position: relative;
+    }
+
+    .role-input-wrap .search-icon {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        font-size: 0.95rem;
+        pointer-events: none;
+    }
+
+    .role-input-wrap input {
+        padding-left: 2.5rem;
+        padding-right: 2.25rem;
+        height: 44px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        font-size: 0.92rem;
+        color: #0f172a;
+        background-color: #ffffff;
+        transition: all 0.2s ease;
+        width: 100%;
+    }
+
+    .role-input-wrap input:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+        outline: none;
+    }
+
+    .role-clear-btn {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: #94a3b8;
+        cursor: pointer;
+        padding: 0;
+        display: none;
+        line-height: 1;
+    }
+
+    .role-clear-btn:hover {
+        color: #ef4444;
+    }
+
+    .role-dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+        max-height: 240px;
+        overflow-y: auto;
+        z-index: 1060;
+        display: none;
+        padding: 0.35rem;
+        list-style: none;
+        margin: 0;
+    }
+
+    .role-dropdown.show {
+        display: block;
+    }
+
+    .role-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.6rem 0.8rem;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        color: #1e293b;
+        transition: background-color 0.12s ease;
+    }
+
+    .role-option:hover,
+    .role-option.active {
+        background-color: #eff6ff;
+        color: #1d4ed8;
+    }
+
+    .role-option.selected {
+        font-weight: 600;
+        background-color: #dbeafe;
+        color: #1e40af;
+    }
+
+    .role-empty {
+        padding: 0.65rem 0.75rem;
+        font-size: 0.85rem;
+        color: #64748b;
+        text-align: center;
+    }
+
+    .selected-role-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.45rem 0.9rem;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        color: #1e40af;
+        font-weight: 600;
+        font-size: 0.88rem;
+        border: 1px solid #bfdbfe;
+    }
+
+    /* Main Permissions Table Card */
+    .roleperm-table-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.02);
+        overflow: hidden;
+    }
+
+    .roleperm-custom-table {
+        width: 100%;
+        margin-bottom: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .roleperm-custom-table thead th {
+        background-color: #ffffff;
+        color: #64748b;
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        padding: 1.05rem 1rem;
+        border-bottom: 1px solid #e2e8f0;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+
+    .roleperm-custom-table tbody td {
+        padding: 0.9rem 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 0.88rem;
+        color: #334155;
+        background-color: #ffffff;
+        transition: background-color 0.15s ease;
+    }
+
+    .roleperm-custom-table tbody tr:hover td {
+        background-color: #f8fafc;
+    }
+
+    .roleperm-custom-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    /* Parent Menu Row Styling */
+    .roleperm-custom-table tbody tr.roleperm-parent-row td {
+        background-color: #f0f7ff;
+        border-bottom-color: #dbeafe;
+    }
+
+    .roleperm-custom-table tbody tr.roleperm-parent-row:hover td {
+        background-color: #e4f0ff;
+    }
+
+    .roleperm-custom-table tbody tr.roleperm-parent-row td:first-child {
+        box-shadow: inset 4px 0 0 #2563eb;
+    }
+
+    .roleperm-icon-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        color: #2563eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+        flex-shrink: 0;
+    }
+
+    .roleperm-parent-row .roleperm-icon-avatar {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        color: #ffffff;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .roleperm-name-text {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    .roleperm-parent-row .roleperm-name-text {
+        font-weight: 700;
+        color: #1e3a8a;
+    }
+
+    .roleperm-child-row td:first-child {
+        padding-left: 2.75rem;
+    }
+
+    .roleperm-collapse-btn {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        border: 1px solid #bfdbfe;
+        background-color: #ffffff;
+        color: #1d4ed8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.78rem;
+        flex-shrink: 0;
+        padding: 0;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .roleperm-collapse-btn:hover {
+        background-color: #dbeafe;
+    }
+
+    .roleperm-collapse-btn i {
+        transition: transform 0.2s ease;
+    }
+
+    .roleperm-parent-row.is-collapsed .roleperm-collapse-btn i {
+        transform: rotate(-90deg);
+    }
+
+    .roleperm-child-count-badge {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #1d4ed8;
+        background-color: #dbeafe;
+        padding: 0.12rem 0.45rem;
+        border-radius: 999px;
+        margin-left: 0.45rem;
+    }
+
+    /* Permission Checkboxes */
+    .perm-checkbox {
+        width: 1.15rem;
+        height: 1.15rem;
+        cursor: pointer;
+        border-radius: 4px;
+        border: 1.5px solid #cbd5e1;
+    }
+
+    .perm-checkbox:checked {
+        background-color: #2563eb;
+        border-color: #2563eb;
+    }
+
+    .dash-table-state-box {
+        padding: 3.5rem 1.5rem;
+        text-align: center;
+    }
+</style>
+
+<!-- Page Root Container -->
+<div class="roleperm-page-wrapper" id="rolePermissionsPageContainer" data-api-base-url="@apiBaseUrl">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="dash-breadcrumb">
+        <a asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+        <span class="separator"><i class="bi bi-chevron-right"></i></span>
+        <span>Settings</span>
+        <span class="separator"><i class="bi bi-chevron-right"></i></span>
+        <span class="current">RolePermissions</span>
+    </nav>
+
+    <!-- Page Heading Area -->
+    <div class="dashboard-heading-area d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <h1 class="dashboard-title">RolePermissions</h1>
+            <p class="dashboard-subtitle">Search and select a role to view and configure menu permissions (View, Insert, Modify, Delete, Report).</p>
+        </div>
+    </div>
+
+    <!-- Role Search Card -->
+    <div class="roleperm-filter-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex flex-wrap align-items-center gap-3 flex-grow-1">
+                <div class="role-combobox" id="roleSearchCombobox">
+                    <input type="hidden" id="selectedRoleId" value="" />
+                    <div class="role-input-wrap">
+                        <i class="bi bi-search search-icon"></i>
+                        <input type="text"
+                               id="roleSearchInput"
+                               placeholder="Search and select a role..."
+                               autocomplete="off"
+                               role="combobox"
+                               aria-expanded="false"
+                               aria-autocomplete="list"
+                               aria-controls="roleSearchDropdown" />
+                        <button type="button" class="role-clear-btn" id="clearRoleSearchBtn" title="Clear selected role">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                    <ul class="role-dropdown" id="roleSearchDropdown" role="listbox"></ul>
+                </div>
+
+                <div id="selectedRoleBadgeWrap" class="d-none">
+                    <span class="selected-role-pill">
+                        <i class="bi bi-shield-lock-fill"></i>
+                        <span id="selectedRoleBadgeText">Role</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Permissions Form / Table Card -->
+    <div class="roleperm-table-card">
+        <form id="rolePermissionsForm" novalidate>
+            <div class="table-responsive">
+                <table class="roleperm-custom-table d-none" id="rolePermissionsTable">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 280px;">MENU NAME</th>
+                            <th class="text-center" style="width: 110px;">IS VIEW</th>
+                            <th class="text-center" style="width: 110px;">IS INSERT</th>
+                            <th class="text-center" style="width: 110px;">IS MODIFY</th>
+                            <th class="text-center" style="width: 110px;">IS DELETE</th>
+                            <th class="text-center" style="width: 110px;">IS REPORT</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rolePermissionsTableBody">
+                        <!-- Populated dynamically via role-permissions.js -->
+                    </tbody>
+                </table>
+
+                <!-- Initial Prompt State (no role selected yet) -->
+                <div id="tableSelectRoleState" class="dash-table-state-box">
+                    <div class="dash-state-icon-circle icon-empty mb-3">
+                        <i class="bi bi-shield-check text-primary fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1">Select a Role</h5>
+                    <p class="text-muted small mb-0">Use the Role search box above to choose a role and load its menu permissions.</p>
+                </div>
+
+                <!-- Loading State -->
+                <div id="tableLoadingState" class="dash-table-state-box d-none">
+                    <div class="dash-state-icon-circle icon-loading mb-3">
+                        <div class="spinner-border text-primary" style="width: 2rem; height: 2rem;" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1">Loading Permissions</h5>
+                    <p class="text-muted small mb-0">Fetching security menus and role permissions...</p>
+                </div>
+
+                <!-- Error State -->
+                <div id="tableErrorState" class="dash-table-state-box d-none">
+                    <div class="dash-state-icon-circle icon-error mb-3">
+                        <i class="bi bi-exclamation-triangle-fill text-danger fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1">Unable to Load Permissions</h5>
+                    <p class="text-muted small mb-3" id="errorMessageText">
+                        Failed to fetch data from the server. Please verify your connection or API status.
+                    </p>
+                    <button type="button" class="btn btn-primary btn-sm px-4 py-2 rounded-3" id="btnRetryPermissions">
+                        <i class="bi bi-arrow-repeat me-1"></i> Try Again
+                    </button>
+                </div>
+
+                <!-- Empty State -->
+                <div id="tableEmptyState" class="dash-table-state-box d-none">
+                    <div class="dash-state-icon-circle icon-empty mb-3">
+                        <i class="bi bi-menu-button-wide text-muted fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1">No Menus Found</h5>
+                    <p class="text-muted small mb-0">There are currently no security menus configured in the system.</p>
+                </div>
+            </div>
+        </form>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script src="~/js/settings/role-permissions.js" asp-append-version="true"></script>
+}
