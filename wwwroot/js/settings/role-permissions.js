@@ -430,6 +430,24 @@ $(function () {
 
         const displayStyle = isHiddenChild ? 'style="display: none;"' : '';
 
+        const actionCheckboxesHtml = isParentRow
+            ? `<td class="text-center"></td>
+               <td class="text-center"></td>
+               <td class="text-center"></td>
+               <td class="text-center"></td>`
+            : `<td class="text-center">
+                   <input type="checkbox" class="form-check-input perm-checkbox perm-insert" data-menu-id="${menu.id}" ${isInsert ? 'checked' : ''} />
+               </td>
+               <td class="text-center">
+                   <input type="checkbox" class="form-check-input perm-checkbox perm-modify" data-menu-id="${menu.id}" ${isModify ? 'checked' : ''} />
+               </td>
+               <td class="text-center">
+                   <input type="checkbox" class="form-check-input perm-checkbox perm-delete" data-menu-id="${menu.id}" ${isDelete ? 'checked' : ''} />
+               </td>
+               <td class="text-center">
+                   <input type="checkbox" class="form-check-input perm-checkbox perm-report" data-menu-id="${menu.id}" ${isReport ? 'checked' : ''} />
+               </td>`;
+
         return `
             <tr data-menu-id="${menu.id}" ${parentAttr} class="${rowClasses.join(' ')}" ${displayStyle}>
                 <td>
@@ -447,18 +465,7 @@ $(function () {
                 <td class="text-center">
                     <input type="checkbox" class="form-check-input perm-checkbox perm-view" data-menu-id="${menu.id}" ${isView ? 'checked' : ''} />
                 </td>
-                <td class="text-center">
-                    <input type="checkbox" class="form-check-input perm-checkbox perm-insert" data-menu-id="${menu.id}" ${isInsert ? 'checked' : ''} />
-                </td>
-                <td class="text-center">
-                    <input type="checkbox" class="form-check-input perm-checkbox perm-modify" data-menu-id="${menu.id}" ${isModify ? 'checked' : ''} />
-                </td>
-                <td class="text-center">
-                    <input type="checkbox" class="form-check-input perm-checkbox perm-delete" data-menu-id="${menu.id}" ${isDelete ? 'checked' : ''} />
-                </td>
-                <td class="text-center">
-                    <input type="checkbox" class="form-check-input perm-checkbox perm-report" data-menu-id="${menu.id}" ${isReport ? 'checked' : ''} />
-                </td>
+                ${actionCheckboxesHtml}
             </tr>
         `;
     }
