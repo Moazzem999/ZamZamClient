@@ -125,7 +125,7 @@ $(function () {
     let isFetching = false;
     let pendingDeleteId = null;
     let parentMenusList = [];
-    const collapsedParentIds = new Set();
+    const expandedParentIds = new Set();
     let filteredParentMenus = [];
     let highlightedParentIndex = -1;
 
@@ -426,7 +426,8 @@ $(function () {
             const isParentRow = item.parentManuId === null || item.parentManuId === undefined;
             if (isParentRow) {
                 const children = childrenByParentId[item.id] || [];
-                const isCollapsed = collapsedParentIds.has(item.id);
+                const isExpanded = expandedParentIds.has(item.id);
+                const isCollapsed = !isExpanded;
                 $tableBody.append(buildRowHtml(item, {
                     childCount: children.length,
                     isCollapsed: isCollapsed
@@ -466,16 +467,16 @@ $(function () {
         const $children = $tableBody.find(`tr.secmanu-child-row[data-parent-id="${parentId}"]`);
         const $btn = $row.find('.secmanu-collapse-btn');
 
-        if (collapsedParentIds.has(parentId)) {
-            collapsedParentIds.delete(parentId);
-            $row.removeClass('is-collapsed');
-            $btn.attr('aria-expanded', 'true');
-            $children.show();
-        } else {
-            collapsedParentIds.add(parentId);
+        if (expandedParentIds.has(parentId)) {
+            expandedParentIds.delete(parentId);
             $row.addClass('is-collapsed');
             $btn.attr('aria-expanded', 'false');
             $children.hide();
+        } else {
+            expandedParentIds.add(parentId);
+            $row.removeClass('is-collapsed');
+            $btn.attr('aria-expanded', 'true');
+            $children.show();
         }
     });
 
