@@ -114,7 +114,7 @@ $(function () {
 
     // State Variables
     let currentPageNumber = 1;
-    let currentPageSize = 10;
+    let currentPageSize = 100;
     let currentSearchTerm = '';
     let searchDebounceTimer = null;
     let allFetchedItems = [];
@@ -615,7 +615,7 @@ $(function () {
     });
 
     $pageSizeFilter.on('change', function () {
-        currentPageSize = parseInt($(this).val(), 10) || 10;
+        currentPageSize = parseInt($(this).val(), 10) || 100;
         currentPageNumber = 1;
         loadSecurityManus();
     });
@@ -625,8 +625,8 @@ $(function () {
         $searchInput.val('');
         $searchClearBtn.hide();
         currentSearchTerm = '';
-        currentPageSize = 10;
-        $pageSizeFilter.val('10');
+        currentPageSize = 100;
+        $pageSizeFilter.val('100');
         currentPageNumber = 1;
         loadSecurityManus();
     });
