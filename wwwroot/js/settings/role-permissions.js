@@ -541,6 +541,18 @@ $(function () {
         }
     });
 
+    // Auto-select parent menu's IsView checkbox when any submenu checkbox is checked
+    $(document).on('change', 'tr.roleperm-child-row .perm-checkbox', function () {
+        if (!$(this).is(':checked')) return;
+
+        const parentId = $(this).closest('tr.roleperm-child-row').data('parent-id');
+        if (!parentId) return;
+
+        $tableBody
+            .find(`tr.roleperm-parent-row[data-menu-id="${parentId}"] .perm-view`)
+            .prop('checked', true);
+    });
+
     $btnRetry.on('click', function () {
         if (currentRole && currentRole.id) {
             loadRolePermissionMatrix(currentRole.id);
