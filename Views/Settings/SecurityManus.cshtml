@@ -175,6 +175,52 @@
         color: #1d4ed8;
     }
 
+    .secmanu-custom-table tbody tr.secmanu-parent-row.is-collapsible {
+        cursor: pointer;
+    }
+
+    .secmanu-collapse-btn {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        border: 1px solid #bfdbfe;
+        background-color: #ffffff;
+        color: #1d4ed8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        flex-shrink: 0;
+        transition: transform 0.2s ease, background-color 0.15s ease;
+        padding: 0;
+    }
+
+    .secmanu-collapse-btn:hover {
+        background-color: #dbeafe;
+    }
+
+    .secmanu-parent-row.is-collapsed .secmanu-collapse-btn i {
+        transform: rotate(-90deg);
+    }
+
+    .secmanu-collapse-btn i {
+        transition: transform 0.2s ease;
+    }
+
+    .secmanu-child-count-badge {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #1d4ed8;
+        background-color: #dbeafe;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        margin-left: 0.45rem;
+    }
+
+    .secmanu-custom-table tbody tr.secmanu-child-row td:nth-child(2) {
+        padding-left: 2.5rem;
+    }
+
     .secmanu-id-pill {
         font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
         font-weight: 700;

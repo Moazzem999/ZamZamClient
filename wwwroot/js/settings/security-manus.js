@@ -125,6 +125,7 @@ $(function () {
     let isFetching = false;
     let pendingDeleteId = null;
     let parentMenusList = [];
+    const collapsedParentIds = new Set();
     let filteredParentMenus = [];
     let highlightedParentIndex = -1;
 
@@ -305,71 +306,142 @@ $(function () {
     }
 
     // 4. Render Table Rows
+    function buildRowHtml(item, options) {
+        const opts = options || {};
+        const safeName = escapeHtml(item.manuName || 'Unnamed Menu');
+        const safeIcon = sanitizeIconClass(item.icon);
+        const isParentRow = item.parentManuId === null || item.parentManuId === undefined;
+        const childCount = opts.childCount || 0;
+        const isCollapsed = opts.isCollapsed || false;
+        const isHiddenChild = opts.isHiddenChild || false;
+
+        const parentHtml = item.parentManuName
+            ? `<span class="secmanu-parent-badge"><i class="bi bi-diagram-2"></i> ${escapeHtml(item.parentManuName)}</span>`
+            : '';
+
+        const controller = item.controllerName ? escapeHtml(item.controllerName) : '';
+        const action = item.actionName ? escapeHtml(item.actionName) : '';
+        let routeHtml = '';
+        if (controller || action) {
+            routeHtml = `<span class="secmanu-route-pill">${controller || '-'}/${action || '-'}</span>`;
+        }
+
+        const sortVal = item.sort != null ? escapeHtml(item.sort) : '-';
+
+        const rowClasses = [];
+        if (isParentRow) {
+            rowClasses.push('secmanu-parent-row');
+            if (childCount > 0) {
+                rowClasses.push('is-collapsible');
+                if (isCollapsed) rowClasses.push('is-collapsed');
+            }
+        } else if (opts.isGroupedChild) {
+            rowClasses.push('secmanu-child-row');
+        }
+
+        const toggleBtnHtml = (isParentRow && childCount > 0)
+            ? `<button type="button" class="secmanu-collapse-btn" data-parent-id="${item.id}" title="Toggle submenus" aria-expanded="${isCollapsed ? 'false' : 'true'}">
+                   <i class="bi bi-chevron-down"></i>
+               </button>`
+            : '';
+
+        const childCountBadgeHtml = (isParentRow && childCount > 0)
+            ? `<span class="secmanu-child-count-badge">${childCount} ${childCount === 1 ? 'submenu' : 'submenus'}</span>`
+            : '';
+
+        const parentAttr = (!isParentRow && opts.isGroupedChild)
+            ? `data-parent-id="${item.parentManuId}"`
+            : '';
+
+        const displayStyle = isHiddenChild ? 'style="display: none;"' : '';
+
+        return `
+            <tr data-id="${item.id}" ${parentAttr} class="${rowClasses.join(' ')}" ${displayStyle}>
+                <td>
+                    <span class="secmanu-id-pill">#${item.id}</span>
+                </td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        ${toggleBtnHtml}
+                        <div class="secmanu-icon-avatar">
+                            <i class="${safeIcon}"></i>
+                        </div>
+                        <div class="d-flex align-items-center flex-wrap">
+                            <h6 class="secmanu-name-text mb-0">${safeName}</h6>
+                            ${childCountBadgeHtml}
+                        </div>
+                    </div>
+                </td>
+                <td>${parentHtml}</td>
+                <td>${routeHtml}</td>
+                <td class="text-center fw-semibold">${sortVal}</td>
+                <td class="text-end">
+                    <div class="secmanu-actions-group">
+                        <button type="button"
+                                class="btn-action-icon btn-action-view btn-view-secmanu"
+                                data-id="${item.id}"
+                                title="View Menu Details">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <button type="button"
+                                class="btn-action-icon btn-action-edit btn-edit-secmanu"
+                                data-id="${item.id}"
+                                title="Update Menu">
+                            <i class="bi bi-pencil-square"></i>
+                        </button>
+                        <button type="button"
+                                class="btn-action-icon btn-action-delete btn-delete-secmanu"
+                                data-id="${item.id}"
+                                title="Delete Menu">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+
     function renderTable(items) {
         $tableBody.empty();
 
+        const parentIdsOnPage = new Set();
+        const childrenByParentId = {};
+
         items.forEach(function (item) {
-            const safeName = escapeHtml(item.manuName || 'Unnamed Menu');
-            const safeIcon = sanitizeIconClass(item.icon);
-            const isParentRow = item.parentManuId === null || item.parentManuId === undefined;
-
-            const parentHtml = item.parentManuName
-                ? `<span class="secmanu-parent-badge"><i class="bi bi-diagram-2"></i> ${escapeHtml(item.parentManuName)}</span>`
-                : '';
-
-            const controller = item.controllerName ? escapeHtml(item.controllerName) : '';
-            const action = item.actionName ? escapeHtml(item.actionName) : '';
-            let routeHtml = '';
-            if (controller || action) {
-                routeHtml = `<span class="secmanu-route-pill">${controller || '-'}/${action || '-'}</span>`;
+            if (item.parentManuId === null || item.parentManuId === undefined) {
+                parentIdsOnPage.add(item.id);
             }
+        });
 
-            const sortVal = item.sort != null ? escapeHtml(item.sort) : '-';
+        items.forEach(function (item) {
+            if (item.parentManuId !== null && item.parentManuId !== undefined && parentIdsOnPage.has(item.parentManuId)) {
+                if (!childrenByParentId[item.parentManuId]) {
+                    childrenByParentId[item.parentManuId] = [];
+                }
+                childrenByParentId[item.parentManuId].push(item);
+            }
+        });
 
-            const rowHtml = `
-                <tr data-id="${item.id}" class="${isParentRow ? 'secmanu-parent-row' : ''}">
-                    <td>
-                        <span class="secmanu-id-pill">#${item.id}</span>
-                    </td>
-                    <td>
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="secmanu-icon-avatar">
-                                <i class="${safeIcon}"></i>
-                            </div>
-                            <div>
-                                <h6 class="secmanu-name-text mb-0">${safeName}</h6>
-                            </div>
-                        </div>
-                    </td>
-                    <td>${parentHtml}</td>
-                    <td>${routeHtml}</td>
-                    <td class="text-center fw-semibold">${sortVal}</td>
-                    <td class="text-end">
-                        <div class="secmanu-actions-group">
-                            <button type="button"
-                                    class="btn-action-icon btn-action-view btn-view-secmanu"
-                                    data-id="${item.id}"
-                                    title="View Menu Details">
-                                <i class="bi bi-eye"></i>
-                            </button>
-                            <button type="button"
-                                    class="btn-action-icon btn-action-edit btn-edit-secmanu"
-                                    data-id="${item.id}"
-                                    title="Update Menu">
-                                <i class="bi bi-pencil-square"></i>
-                            </button>
-                            <button type="button"
-                                    class="btn-action-icon btn-action-delete btn-delete-secmanu"
-                                    data-id="${item.id}"
-                                    title="Delete Menu">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-            `;
+        items.forEach(function (item) {
+            const isParentRow = item.parentManuId === null || item.parentManuId === undefined;
+            if (isParentRow) {
+                const children = childrenByParentId[item.id] || [];
+                const isCollapsed = collapsedParentIds.has(item.id);
+                $tableBody.append(buildRowHtml(item, {
+                    childCount: children.length,
+                    isCollapsed: isCollapsed
+                }));
 
-            $tableBody.append(rowHtml);
+                children.forEach(function (child) {
+                    $tableBody.append(buildRowHtml(child, {
+                        isGroupedChild: true,
+                        isHiddenChild: isCollapsed
+                    }));
+                });
+            } else if (!parentIdsOnPage.has(item.parentManuId)) {
+                // Orphan child row on this page (e.g. from search/pagination): keep visible
+                $tableBody.append(buildRowHtml(item));
+            }
         });
 
         // Summary text in footer
@@ -381,6 +453,31 @@ $(function () {
             $tableCountSummary.text(`Showing ${fromCount} to ${toCount} of ${currentTotalCount} entries`);
         }
     }
+
+    // Parent row collapse / expand toggle
+    $(document).on('click', '.secmanu-parent-row.is-collapsible', function (e) {
+        if ($(e.target).closest('.secmanu-actions-group').length) {
+            return;
+        }
+        const $row = $(this);
+        const parentId = parseInt($row.data('id'), 10);
+        if (!parentId) return;
+
+        const $children = $tableBody.find(`tr.secmanu-child-row[data-parent-id="${parentId}"]`);
+        const $btn = $row.find('.secmanu-collapse-btn');
+
+        if (collapsedParentIds.has(parentId)) {
+            collapsedParentIds.delete(parentId);
+            $row.removeClass('is-collapsed');
+            $btn.attr('aria-expanded', 'true');
+            $children.show();
+        } else {
+            collapsedParentIds.add(parentId);
+            $row.addClass('is-collapsed');
+            $btn.attr('aria-expanded', 'false');
+            $children.hide();
+        }
+    });
 
     // 5. Render Pagination Controls
     function renderPaginationControls() {
