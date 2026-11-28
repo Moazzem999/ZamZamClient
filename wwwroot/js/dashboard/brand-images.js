@@ -367,7 +367,6 @@ $(function () {
     let pendingDeleteId = null;
     let selectedImageFile = null;
     let selectedUpdateImageFile = null;
-    let existingUpdateImageFile = null;
     let originalEditItem = null;
 
     // 2. Configuration & State
@@ -888,7 +887,6 @@ $(function () {
 
         originalEditItem = item;
         selectedUpdateImageFile = null;
-        existingUpdateImageFile = null;
 
         const form = document.getElementById('editBrandImageForm');
         if (form) form.reset();
@@ -910,20 +908,6 @@ $(function () {
             $('#editDropzonePreview').removeClass('d-none');
             $('#editDropzonePrompt').addClass('d-none');
             $('#editImageDropzone').addClass('has-preview');
-
-            // Pre-fetch the existing image as a File object so if user only updates Name/Remarks,
-            // the backend's required `Image` field is satisfied without forcing user to re-pick an image file.
-            fetch(fullImgUrl)
-                .then(res => res.blob())
-                .then(blob => {
-                    const ext = (fileName.split('.').pop() || 'jpg').toLowerCase();
-                    const mime = ext === 'png' ? 'image/png' : 'image/jpeg';
-                    existingUpdateImageFile = new File([blob], fileName, { type: blob.type || mime });
-                    console.log('[BrandImages] Cached existing image file for update:', existingUpdateImageFile.name);
-                })
-                .catch(err => {
-                    console.warn('[BrandImages] Could not pre-fetch existing image file:', err);
-                });
         } else {
             $('#editPreviewImg').attr('src', '');
             $('#editImageFileName').text('');
@@ -1042,22 +1026,18 @@ $(function () {
             $('#editNameFeedback').addClass('d-none');
         }
 
-        const imageToUpload = selectedUpdateImageFile || existingUpdateImageFile;
-        if (!imageToUpload) {
-            $('#editFileFeedback').removeClass('d-none').text('Please select an image file.');
-            isValid = false;
-        } else {
-            $('#editFileFeedback').addClass('d-none');
-        }
+        $('#editFileFeedback').addClass('d-none');
 
         if (!isValid) return;
 
-        // Build FormData matching the PUT API specification: Id, Name, Remarks, Image
+        // Build FormData matching the PUT API specification: Id, Name, Remarks, and optional Image
         const formData = new FormData();
         formData.append('Id', id);
         formData.append('Name', name);
         formData.append('Remarks', remarks);
-        formData.append('Image', imageToUpload, imageToUpload.name || 'image.jpg');
+        if (selectedUpdateImageFile) {
+            formData.append('Image', selectedUpdateImageFile, selectedUpdateImageFile.name || 'image.jpg');
+        }
 
         const token = getAuthToken();
         const ajaxHeaders = {};
@@ -1071,7 +1051,7 @@ $(function () {
         $submitBtnText.html('<span class="spinner-border spinner-border-sm me-2" role="status"></span> Updating...');
         $('#editModalAlert').addClass('d-none').text('');
 
-        console.log(`[BrandImages] Submitting PUT Update to: ${UPDATE_API_URL}`, { id, name, remarks });
+        console.log(`[BrandImages] Submitting PUT Update to: ${UPDATE_API_URL}`, { id, name, remarks, hasNewImage: !!selectedUpdateImageFile });
 
         $.ajax({
             url: UPDATE_API_URL,
@@ -1082,6 +1062,12 @@ $(function () {
             headers: ajaxHeaders,
             success: function (res) {
                 console.log('[BrandImages] Update Success Response:', res);
+                if (res && res.succeeded === false) {
+                    const errMsg = res.message || 'Failed to update brand image. Please verify details and try again.';
+                    $('#editModalAlert').removeClass('d-none').text(errMsg);
+                    return;
+                }
+
                 const editModalEl = document.getElementById('editBrandImageModal');
                 if (editModalEl) {
                     const inst = bootstrap.Modal.getInstance(editModalEl);
