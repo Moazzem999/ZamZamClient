@@ -49,7 +49,7 @@ $(function () {
     let filteredRoles = [];
     let highlightedRoleIndex = -1;
     let currentRole = null;
-    const collapsedParentIds = new Set();
+    const expandedParentIds = new Set();
 
     // 2. Helper Utilities
     function getAuthToken() {
@@ -499,7 +499,8 @@ $(function () {
             const isParentRow = menu.parentManuId === null || menu.parentManuId === undefined;
             if (isParentRow) {
                 const children = childrenByParentId[menu.id] || [];
-                const isCollapsed = collapsedParentIds.has(menu.id);
+                const isExpanded = expandedParentIds.has(menu.id);
+                const isCollapsed = !isExpanded;
                 $tableBody.append(buildPermissionRowHtml(menu, permByMenuId[menu.id], {
                     childCount: children.length,
                     isCollapsed: isCollapsed
@@ -527,16 +528,16 @@ $(function () {
         const $children = $tableBody.find(`tr.roleperm-child-row[data-parent-id="${parentId}"]`);
         const $btn = $row.find('.roleperm-collapse-btn');
 
-        if (collapsedParentIds.has(parentId)) {
-            collapsedParentIds.delete(parentId);
-            $row.removeClass('is-collapsed');
-            $btn.attr('aria-expanded', 'true');
-            $children.show();
-        } else {
-            collapsedParentIds.add(parentId);
+        if (expandedParentIds.has(parentId)) {
+            expandedParentIds.delete(parentId);
             $row.addClass('is-collapsed');
             $btn.attr('aria-expanded', 'false');
             $children.hide();
+        } else {
+            expandedParentIds.add(parentId);
+            $row.removeClass('is-collapsed');
+            $btn.attr('aria-expanded', 'true');
+            $children.show();
         }
     });
 
