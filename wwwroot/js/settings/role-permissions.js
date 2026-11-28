@@ -51,6 +51,8 @@ $(function () {
     const $btnSaveText = $('#btnSaveRolePermissionsText');
     const $btnUpdate = $('#btnUpdateRolePermissions');
     const $btnUpdateText = $('#btnUpdateRolePermissionsText');
+    const $selectAllWrap = $('#selectAllPermissionsWrap');
+    const $chkSelectAll = $('#chkSelectAllPermissions');
 
     const $toastEl = $('#dashToast');
     let toastInstance = null;
@@ -127,6 +129,7 @@ $(function () {
         $emptyState.addClass('d-none');
         $table.addClass('d-none');
         $footer.addClass('d-none');
+        $selectAllWrap.addClass('d-none');
 
         switch (state) {
             case 'select-role':
@@ -144,7 +147,22 @@ $(function () {
             case 'normal':
                 $table.removeClass('d-none');
                 $footer.removeClass('d-none');
+                $selectAllWrap.removeClass('d-none');
                 break;
+        }
+    }
+
+    function syncSelectAllCheckbox() {
+        const $allBoxes = $tableBody.find('.perm-checkbox');
+        const total = $allBoxes.length;
+        const checkedCount = $allBoxes.filter(':checked').length;
+
+        if (total === 0 || checkedCount === 0) {
+            $chkSelectAll.prop('checked', false).prop('indeterminate', false);
+        } else if (checkedCount === total) {
+            $chkSelectAll.prop('checked', true).prop('indeterminate', false);
+        } else {
+            $chkSelectAll.prop('checked', false).prop('indeterminate', true);
         }
     }
 
@@ -415,6 +433,7 @@ $(function () {
 
                 updateActionButtonMode(permissions.length > 0);
                 renderPermissionsTable(menus, permByMenuId);
+                syncSelectAllCheckbox();
                 showState('normal');
             })
             .fail(function (xhr) {
@@ -611,6 +630,17 @@ $(function () {
         $tableBody
             .find(`tr.roleperm-child-row[data-parent-id="${parentId}"] .perm-checkbox`)
             .prop('checked', false);
+    });
+
+    // Select All toggle & state sync
+    $chkSelectAll.on('change', function () {
+        const isChecked = $(this).is(':checked');
+        $(this).prop('indeterminate', false);
+        $tableBody.find('.perm-checkbox').prop('checked', isChecked);
+    });
+
+    $(document).on('change', '#rolePermissionsTableBody .perm-checkbox', function () {
+        syncSelectAllCheckbox();
     });
 
     $btnRetry.on('click', function () {
