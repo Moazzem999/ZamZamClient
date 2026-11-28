@@ -20,6 +20,7 @@ $(function () {
     }
 
     const GET_ALL_URL = `${apiBaseUrl}/api/SecurityManu/GetAll`;
+    const BASE_SECMANU_URL = `${apiBaseUrl}/api/SecurityManu`;
 
     // Table & States
     const $table = $('#secManuTable');
@@ -48,6 +49,23 @@ $(function () {
         viewModalInstance = new bootstrap.Modal($viewModalEl[0]);
     }
 
+    // Delete Modal & Toast
+    const $deleteModalEl = $('#deleteSecManuModal');
+    let deleteModalInstance = null;
+    if ($deleteModalEl.length && typeof bootstrap !== 'undefined') {
+        deleteModalInstance = new bootstrap.Modal($deleteModalEl[0]);
+    }
+
+    const $btnConfirmDelete = $('#btnConfirmDeleteSecManu');
+    const $btnConfirmDeleteText = $('#btnConfirmDeleteText');
+
+    const $toastEl = $('#dashToast');
+    let toastInstance = null;
+    if ($toastEl.length && typeof bootstrap !== 'undefined') {
+        toastInstance = new bootstrap.Toast($toastEl[0], { delay: 3500 });
+    }
+    const $toastMessage = $('#dashToastMessage');
+
     // State Variables
     let currentPageNumber = 1;
     let currentPageSize = 10;
@@ -59,6 +77,7 @@ $(function () {
     let hasPreviousPage = false;
     let hasNextPage = false;
     let isFetching = false;
+    let pendingDeleteId = null;
 
     // 2. Helper Utilities
     function getAuthToken() {
@@ -97,6 +116,18 @@ $(function () {
         const d = new Date(dateStr);
         if (isNaN(d.getTime())) return escapeHtml(dateStr);
         return d.toLocaleString();
+    }
+
+    function showToast(message, isSuccess = true) {
+        if (!toastInstance) return;
+        $toastMessage.text(message);
+        const $icon = $toastEl.find('.dash-toast-icon');
+        if (isSuccess) {
+            $icon.attr('class', 'bi bi-check-circle-fill text-success fs-5 dash-toast-icon');
+        } else {
+            $icon.attr('class', 'bi bi-exclamation-triangle-fill text-danger fs-5 dash-toast-icon');
+        }
+        toastInstance.show();
     }
 
     function showState(state) {
@@ -269,12 +300,20 @@ $(function () {
                     <td class="text-center fw-semibold">${sortVal}</td>
                     <td>${statusHtml}</td>
                     <td class="text-end">
-                        <button type="button"
-                                class="btn-action-icon btn-action-view btn-view-secmanu"
-                                data-id="${item.id}"
-                                title="View Menu Details">
-                            <i class="bi bi-eye"></i>
-                        </button>
+                        <div class="secmanu-actions-group">
+                            <button type="button"
+                                    class="btn-action-icon btn-action-view btn-view-secmanu"
+                                    data-id="${item.id}"
+                                    title="View Menu Details">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <button type="button"
+                                    class="btn-action-icon btn-action-delete btn-delete-secmanu"
+                                    data-id="${item.id}"
+                                    title="Delete Menu">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
                     </td>
                 </tr>
             `;
@@ -471,6 +510,76 @@ $(function () {
         if (viewModalInstance) {
             viewModalInstance.show();
         }
+    });
+
+    // 9. Delete SecurityManu Handlers
+    $(document).on('click', '.btn-delete-secmanu', function () {
+        const id = parseInt($(this).data('id'), 10);
+        const item = allFetchedItems.find(x => x.id === id);
+        if (!item) return;
+
+        pendingDeleteId = id;
+        $('#deleteSecManuTargetName').text(item.manuName || 'Unnamed Menu');
+        $('#deleteSecManuTargetId').text(`#${item.id}`);
+
+        if (deleteModalInstance) {
+            deleteModalInstance.show();
+        }
+    });
+
+    $btnConfirmDelete.on('click', function () {
+        if (!pendingDeleteId) return;
+
+        $btnConfirmDelete.prop('disabled', true);
+        $btnConfirmDeleteText.text('Deleting...');
+
+        const token = getAuthToken();
+        const headers = { 'Accept': 'application/json' };
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        $.ajax({
+            url: `${BASE_SECMANU_URL}/${pendingDeleteId}`,
+            type: 'DELETE',
+            headers: headers,
+            dataType: 'json',
+            success: function (res) {
+                if (deleteModalInstance) {
+                    deleteModalInstance.hide();
+                }
+
+                if (res && res.succeeded === false) {
+                    showToast(res.message || 'Failed to delete security menu.', false);
+                    return;
+                }
+
+                const successMsg = (res && res.message) ? res.message : 'Security menu deleted successfully.';
+                showToast(successMsg, true);
+
+                if (allFetchedItems.length === 1 && currentPageNumber > 1) {
+                    currentPageNumber--;
+                }
+                loadSecurityManus();
+            },
+            error: function (xhr) {
+                if (deleteModalInstance) {
+                    deleteModalInstance.hide();
+                }
+                let errorMsg = 'Failed to delete security menu.';
+                if (xhr.status === 401) {
+                    errorMsg = 'Session expired or unauthorized. Please re-login.';
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                }
+                showToast(errorMsg, false);
+            },
+            complete: function () {
+                $btnConfirmDelete.prop('disabled', false);
+                $btnConfirmDeleteText.text('Delete Menu');
+                pendingDeleteId = null;
+            }
+        });
     });
 
     // Initial Load
