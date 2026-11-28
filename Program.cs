@@ -1,9 +1,13 @@
+using ZamZamClient.Filters;
 using ZamZamClient.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add<MenuPermissionFilter>();
+});
 builder.Services.AddSingleton<IDataService, DataService>();
 
 var app = builder.Build();
