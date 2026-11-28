@@ -555,6 +555,18 @@ $(function () {
             .prop('checked', anyChildChecked);
     });
 
+    // When parent menu IsView is unchecked, auto-uncheck all checkboxes in its submenus
+    $(document).on('change', 'tr.roleperm-parent-row .perm-view', function () {
+        if ($(this).is(':checked')) return;
+
+        const parentId = $(this).closest('tr.roleperm-parent-row').data('menu-id');
+        if (!parentId) return;
+
+        $tableBody
+            .find(`tr.roleperm-child-row[data-parent-id="${parentId}"] .perm-checkbox`)
+            .prop('checked', false);
+    });
+
     $btnRetry.on('click', function () {
         if (currentRole && currentRole.id) {
             loadRolePermissionMatrix(currentRole.id);
