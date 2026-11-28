@@ -541,16 +541,18 @@ $(function () {
         }
     });
 
-    // Auto-select parent menu's IsView checkbox when any submenu checkbox is checked
+    // Sync parent menu's IsView checkbox when any submenu checkbox is checked/unchecked
     $(document).on('change', 'tr.roleperm-child-row .perm-checkbox', function () {
-        if (!$(this).is(':checked')) return;
-
         const parentId = $(this).closest('tr.roleperm-child-row').data('parent-id');
         if (!parentId) return;
 
+        const anyChildChecked = $tableBody
+            .find(`tr.roleperm-child-row[data-parent-id="${parentId}"] .perm-checkbox:checked`)
+            .length > 0;
+
         $tableBody
             .find(`tr.roleperm-parent-row[data-menu-id="${parentId}"] .perm-view`)
-            .prop('checked', true);
+            .prop('checked', anyChildChecked);
     });
 
     $btnRetry.on('click', function () {
