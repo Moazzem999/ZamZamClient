@@ -145,6 +145,36 @@
         border-bottom: none;
     }
 
+    /* Distinct styling for Parent Menu rows */
+    .secmanu-custom-table tbody tr.secmanu-parent-row td {
+        background-color: #f0f7ff;
+        border-bottom-color: #dbeafe;
+    }
+
+    .secmanu-custom-table tbody tr.secmanu-parent-row:hover td {
+        background-color: #e4f0ff;
+    }
+
+    .secmanu-custom-table tbody tr.secmanu-parent-row td:first-child {
+        box-shadow: inset 4px 0 0 #2563eb;
+    }
+
+    .secmanu-custom-table tbody tr.secmanu-parent-row .secmanu-icon-avatar {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        color: #ffffff;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+    }
+
+    .secmanu-custom-table tbody tr.secmanu-parent-row .secmanu-name-text {
+        font-weight: 700;
+        color: #1e3a8a;
+    }
+
+    .secmanu-custom-table tbody tr.secmanu-parent-row .secmanu-id-pill {
+        background-color: #dbeafe;
+        color: #1d4ed8;
+    }
+
     .secmanu-id-pill {
         font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
         font-weight: 700;
@@ -436,7 +466,6 @@
                         <th style="min-width: 170px;">PARENT MENU</th>
                         <th style="min-width: 210px;">CONTROLLER / ACTION</th>
                         <th style="width: 90px;" class="text-center">SORT</th>
-                        <th style="width: 115px;">STATUS</th>
                         <th style="width: 110px;" class="text-end">ACTION</th>
                     </tr>
                 </thead>

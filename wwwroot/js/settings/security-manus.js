@@ -262,26 +262,23 @@ $(function () {
         items.forEach(function (item) {
             const safeName = escapeHtml(item.manuName || 'Unnamed Menu');
             const safeIcon = sanitizeIconClass(item.icon);
+            const isParentRow = item.parentManuId === null || item.parentManuId === undefined;
 
             const parentHtml = item.parentManuName
                 ? `<span class="secmanu-parent-badge"><i class="bi bi-diagram-2"></i> ${escapeHtml(item.parentManuName)}</span>`
-                : `<span class="secmanu-root-badge">Root Menu</span>`;
+                : '';
 
             const controller = item.controllerName ? escapeHtml(item.controllerName) : '';
             const action = item.actionName ? escapeHtml(item.actionName) : '';
-            let routeHtml = '<span class="text-muted fst-italic">No route</span>';
+            let routeHtml = '';
             if (controller || action) {
                 routeHtml = `<span class="secmanu-route-pill">${controller || '-'}/${action || '-'}</span>`;
             }
 
             const sortVal = item.sort != null ? escapeHtml(item.sort) : '-';
-            const isActive = item.status === 1;
-            const statusHtml = isActive
-                ? `<span class="secmanu-status-badge secmanu-status-active"><i class="bi bi-check-circle-fill"></i> Active</span>`
-                : `<span class="secmanu-status-badge secmanu-status-inactive"><i class="bi bi-x-circle-fill"></i> Inactive</span>`;
 
             const rowHtml = `
-                <tr data-id="${item.id}">
+                <tr data-id="${item.id}" class="${isParentRow ? 'secmanu-parent-row' : ''}">
                     <td>
                         <span class="secmanu-id-pill">#${item.id}</span>
                     </td>
@@ -298,7 +295,6 @@ $(function () {
                     <td>${parentHtml}</td>
                     <td>${routeHtml}</td>
                     <td class="text-center fw-semibold">${sortVal}</td>
-                    <td>${statusHtml}</td>
                     <td class="text-end">
                         <div class="secmanu-actions-group">
                             <button type="button"
