@@ -51,6 +51,7 @@ public class AccountController : Controller
         Response.Cookies.Delete("token");
         Response.Cookies.Delete("userDisplayName");
         Response.Cookies.Delete("userDisplayEmail");
+        Response.Cookies.Delete("zamzam_sidebar_menus");
         return RedirectToAction("Login", "Account");
     }
 }

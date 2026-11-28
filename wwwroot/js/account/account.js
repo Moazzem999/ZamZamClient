@@ -40,6 +40,110 @@ $(function () {
         return $('<div>').text(str).html();
     }
 
+    function extractRoleId(data, user, token) {
+        const directId = user.roleId ?? user.RoleId ?? data.roleId ?? data.RoleId;
+        if (directId != null && directId !== '') {
+            const parsed = parseInt(directId, 10);
+            if (!isNaN(parsed)) return parsed;
+        }
+        if (token && token.split('.').length === 3) {
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(atob(base64).split('').map(function (c) {
+                    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+                }).join(''));
+                const claims = JSON.parse(jsonPayload);
+                const claimRoleId = claims.RoleId ?? claims.roleId ?? claims.roleid;
+                if (claimRoleId != null && claimRoleId !== '') {
+                    const parsed = parseInt(claimRoleId, 10);
+                    if (!isNaN(parsed)) return parsed;
+                }
+            } catch (e) {
+                console.warn('JWT decode error:', e);
+            }
+        }
+        return null;
+    }
+
+    function fetchAndStoreSidebarMenus(roleId, token, expiresIn) {
+        const deferred = $.Deferred();
+        if (!roleId || !token) {
+            document.cookie = `zamzam_sidebar_menus=${encodeURIComponent('[]')}; path=/; max-age=${expiresIn}; SameSite=Lax`;
+            deferred.resolve();
+            return deferred.promise();
+        }
+
+        const headers = {
+            'Accept': 'application/json',
+            'Authorization': `Bearer ${token}`
+        };
+
+        const permsReq = $.ajax({
+            url: `${apiBaseUrl}/api/SecurityRolePermission/GetAllByRoleId/${roleId}`,
+            type: 'GET',
+            dataType: 'json',
+            headers: headers,
+            cache: false,
+            timeout: 10000
+        });
+
+        const menusReq = $.ajax({
+            url: `${apiBaseUrl}/api/SecurityManu/GetAllSecurityManus`,
+            type: 'GET',
+            dataType: 'json',
+            headers: headers,
+            cache: false,
+            timeout: 10000
+        });
+
+        $.when(permsReq, menusReq)
+            .done(function (permsResult, menusResult) {
+                const permsRes = permsResult[0];
+                const menusRes = menusResult[0];
+
+                const perms = (permsRes && permsRes.succeeded !== false && Array.isArray(permsRes.data))
+                    ? permsRes.data
+                    : (Array.isArray(permsRes) ? permsRes : []);
+
+                const allMenus = (menusRes && menusRes.succeeded !== false && Array.isArray(menusRes.data))
+                    ? menusRes.data
+                    : (Array.isArray(menusRes) ? menusRes : []);
+
+                const menuById = {};
+                allMenus.forEach(function (m) {
+                    if (m && m.id != null) {
+                        menuById[m.id] = m;
+                    }
+                });
+
+                const compactMenus = perms
+                    .filter(function (p) { return p && p.isView === true; })
+                    .map(function (p) {
+                        const m = menuById[p.securityManuId] || {};
+                        return {
+                            id: p.securityManuId,
+                            p: p.parentManuId != null ? p.parentManuId : (m.parentManuId != null ? m.parentManuId : null),
+                            n: p.securityManuName || m.manuName || '',
+                            c: p.controllerName || m.controllerName || '',
+                            a: p.actionName || m.actionName || '',
+                            i: p.icon || m.icon || '',
+                            s: p.sort != null ? p.sort : (m.sort != null ? m.sort : 0)
+                        };
+                    })
+                    .sort(function (a, b) { return (a.s || 0) - (b.s || 0); });
+
+                document.cookie = `zamzam_sidebar_menus=${encodeURIComponent(JSON.stringify(compactMenus))}; path=/; max-age=${expiresIn}; SameSite=Lax`;
+                deferred.resolve();
+            })
+            .fail(function (err) {
+                console.warn('Sidebar menu load error after login:', err);
+                deferred.resolve();
+            });
+
+        return deferred.promise();
+    }
+
     // Ajax Form Submission Handler
     if ($loginForm.length && $submitBtn.length) {
         $loginForm.on('submit', function (e) {
@@ -104,8 +208,11 @@ $(function () {
                             document.cookie = `userDisplayEmail=${encodeURIComponent(displayEmail)}; path=/; max-age=${expiresIn}; SameSite=Lax`;
                         }
 
-                        // Immediate redirection to Dashboard
-                        window.location.href = '/Dashboard';
+                        // Fetch role sidebar permissions once on login, store in cookie, then redirect
+                        const roleId = extractRoleId(data, user, token);
+                        fetchAndStoreSidebarMenus(roleId, token, expiresIn).always(function () {
+                            window.location.href = '/Dashboard';
+                        });
                     } else {
                         // Backend returned failed result
                         const errorMsg = response?.message || 'Invalid username or password. Please verify credentials.';

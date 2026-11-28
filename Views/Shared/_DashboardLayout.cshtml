@@ -54,6 +54,129 @@
                 var currentAction = ViewContext.RouteData.Values["Action"]?.ToString();
                 var isDashboardActive = string.Equals(currentController, "Dashboard", StringComparison.OrdinalIgnoreCase) && 
                                         string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
+
+                var dynamicMenus = new List<(int Id, int? ParentId, string Name, string Controller, string Action, string Icon, int Sort)>();
+                var hasDynamicMenusCookie = Context.Request.Cookies.TryGetValue("zamzam_sidebar_menus", out var rawSidebarCookie) && !string.IsNullOrWhiteSpace(rawSidebarCookie);
+                if (hasDynamicMenusCookie)
+                {
+                    try
+                    {
+                        var decodedSidebarJson = System.Net.WebUtility.UrlDecode(rawSidebarCookie) ?? "[]";
+                        using var doc = System.Text.Json.JsonDocument.Parse(decodedSidebarJson);
+                        if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+                        {
+                            foreach (var el in doc.RootElement.EnumerateArray())
+                            {
+                                var id = el.TryGetProperty("id", out var idEl) && idEl.TryGetInt32(out var idVal) ? idVal : 0;
+                                int? parentId = el.TryGetProperty("p", out var pEl) && pEl.ValueKind == System.Text.Json.JsonValueKind.Number && pEl.TryGetInt32(out var pVal) ? pVal : null;
+                                var name = el.TryGetProperty("n", out var nEl) ? (nEl.GetString() ?? "") : "";
+                                var controller = el.TryGetProperty("c", out var cEl) ? (cEl.GetString() ?? "") : "";
+                                var action = el.TryGetProperty("a", out var aEl) ? (aEl.GetString() ?? "") : "";
+                                var icon = el.TryGetProperty("i", out var iEl) ? (iEl.GetString() ?? "") : "";
+                                var sort = el.TryGetProperty("s", out var sEl) && sEl.TryGetInt32(out var sVal) ? sVal : 0;
+                                if (id > 0 && !string.IsNullOrWhiteSpace(name))
+                                {
+                                    dynamicMenus.Add((id, parentId, name, controller, action, icon, sort));
+                                }
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        hasDynamicMenusCookie = false;
+                        dynamicMenus.Clear();
+                    }
+                }
+            }
+
+            @if (hasDynamicMenusCookie)
+            {
+                var hasDashboardInDynamic = dynamicMenus.Any(m =>
+                    string.Equals(m.Controller, "Dashboard", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(m.Action, "Index", StringComparison.OrdinalIgnoreCase));
+
+                if (!hasDashboardInDynamic)
+                {
+                    <li class="menu-item @(isDashboardActive ? "active" : "")">
+                        <a asp-controller="Dashboard" asp-action="Index" class="menu-link">
+                            <span class="menu-link-inner">
+                                <span class="menu-icon"><i class="bi bi-grid-fill"></i></span>
+                                <span>Dashboard</span>
+                            </span>
+                        </a>
+                    </li>
+                }
+
+                var parentMenus = dynamicMenus.Where(m => m.ParentId == null).OrderBy(m => m.Sort).ToList();
+                foreach (var parent in parentMenus)
+                {
+                    var children = dynamicMenus.Where(c => c.ParentId == parent.Id).OrderBy(c => c.Sort).ToList();
+                    var parentIcon = string.IsNullOrWhiteSpace(parent.Icon) ? "bi bi-folder" : parent.Icon;
+
+                    if (children.Count > 0)
+                    {
+                        var isParentActive = children.Any(c =>
+                            !string.IsNullOrWhiteSpace(c.Controller) &&
+                            !string.IsNullOrWhiteSpace(c.Action) &&
+                            string.Equals(currentController, c.Controller, StringComparison.OrdinalIgnoreCase) &&
+                            string.Equals(currentAction, c.Action, StringComparison.OrdinalIgnoreCase));
+                        var collapseId = $"dynSubmenu_{parent.Id}";
+
+                        <li class="menu-item has-submenu @(isParentActive ? "active" : "")">
+                            <a href="#@collapseId" class="menu-link @(isParentActive ? "" : "collapsed")" data-bs-toggle="collapse" role="button" aria-expanded="@(isParentActive ? "true" : "false")" aria-controls="@collapseId">
+                                <span class="menu-link-inner">
+                                    <span class="menu-icon"><i class="@parentIcon"></i></span>
+                                    <span>@parent.Name</span>
+                                </span>
+                                <i class="bi bi-chevron-down chevron-icon"></i>
+                            </a>
+                            <div class="collapse submenu-collapse @(isParentActive ? "show" : "")" id="@collapseId">
+                                <ul class="submenu-list">
+                                    @foreach (var child in children)
+                                    {
+                                        var isChildActive = !string.IsNullOrWhiteSpace(child.Controller) &&
+                                                            !string.IsNullOrWhiteSpace(child.Action) &&
+                                                            string.Equals(currentController, child.Controller, StringComparison.OrdinalIgnoreCase) &&
+                                                            string.Equals(currentAction, child.Action, StringComparison.OrdinalIgnoreCase);
+                                        var childIcon = string.IsNullOrWhiteSpace(child.Icon) ? "bi bi-dot submenu-icon" : (child.Icon.Contains("submenu-icon") ? child.Icon : $"{child.Icon} submenu-icon");
+                                        var childHref = (!string.IsNullOrWhiteSpace(child.Controller) && !string.IsNullOrWhiteSpace(child.Action))
+                                            ? Url.Action(child.Action, child.Controller)
+                                            : "#";
+
+                                        <li class="submenu-item @(isChildActive ? "active" : "")">
+                                            <a href="@childHref" class="submenu-link">
+                                                <i class="@childIcon"></i>
+                                                <span>@child.Name</span>
+                                            </a>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        </li>
+                    }
+                    else
+                    {
+                        var isSingleActive = !string.IsNullOrWhiteSpace(parent.Controller) &&
+                                             !string.IsNullOrWhiteSpace(parent.Action) &&
+                                             string.Equals(currentController, parent.Controller, StringComparison.OrdinalIgnoreCase) &&
+                                             string.Equals(currentAction, parent.Action, StringComparison.OrdinalIgnoreCase);
+                        var singleHref = (!string.IsNullOrWhiteSpace(parent.Controller) && !string.IsNullOrWhiteSpace(parent.Action))
+                            ? Url.Action(parent.Action, parent.Controller)
+                            : "#";
+
+                        <li class="menu-item @(isSingleActive ? "active" : "")">
+                            <a href="@singleHref" class="menu-link">
+                                <span class="menu-link-inner">
+                                    <span class="menu-icon"><i class="@parentIcon"></i></span>
+                                    <span>@parent.Name</span>
+                                </span>
+                            </a>
+                        </li>
+                    }
+                }
+            }
+            else
+            {
                 var isManageSiteActive = string.Equals(currentController, "Dashboard", StringComparison.OrdinalIgnoreCase) && 
                                          (string.Equals(currentAction, "BrandImages", StringComparison.OrdinalIgnoreCase) || 
                                           string.Equals(currentAction, "AboutUs", StringComparison.OrdinalIgnoreCase) ||
@@ -72,7 +195,6 @@
                                          string.Equals(currentAction, "UserRoleMappings", StringComparison.OrdinalIgnoreCase) ||
                                          string.Equals(currentAction, "SecurityManus", StringComparison.OrdinalIgnoreCase) ||
                                          string.Equals(currentAction, "RolePermissions", StringComparison.OrdinalIgnoreCase)));
-            }
 
             <!-- Dashboard Item -->
             <li class="menu-item @(isDashboardActive ? "active" : "")">
@@ -236,6 +358,7 @@
                     </ul>
                 </div>
             </li>
+            }
         </ul>
     </aside>
 
@@ -420,6 +543,7 @@
                 document.cookie = "zamzam_token=; path=/; max-age=0";
                 document.cookie = "userDisplayName=; path=/; max-age=0";
                 document.cookie = "userDisplayEmail=; path=/; max-age=0";
+                document.cookie = "zamzam_sidebar_menus=; path=/; max-age=0";
             } catch (e) {}
             window.location.href = '/Account/Logout';
         }
