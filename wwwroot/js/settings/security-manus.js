@@ -66,6 +66,28 @@ $(function () {
     const $btnSubmitCreate = $('#btnSubmitCreateSecManu');
     const $btnSubmitCreateText = $('#btnSubmitCreateText');
 
+    // Edit Modal
+    const $editModalEl = $('#editSecManuModal');
+    let editModalInstance = null;
+    if ($editModalEl.length && typeof bootstrap !== 'undefined') {
+        editModalInstance = new bootstrap.Modal($editModalEl[0]);
+    }
+
+    const $editForm = $('#editSecManuForm');
+    const $editAlert = $('#editSecManuAlert');
+    const $editId = $('#editSecManuId');
+    const $editParentManuId = $('#editParentManuId');
+    const $editParentMenuSearch = $('#editParentMenuSearch');
+    const $clearEditParentMenu = $('#clearEditParentMenu');
+    const $editManuName = $('#editManuName');
+    const $editControllerName = $('#editControllerName');
+    const $editActionName = $('#editActionName');
+    const $editIcon = $('#editIcon');
+    const $editIconPreview = $('#editIconPreview');
+    const $editSort = $('#editSort');
+    const $btnSubmitEdit = $('#btnSubmitEditSecManu');
+    const $btnSubmitEditText = $('#btnSubmitEditText');
+
     // View Modal
     const $viewModalEl = $('#viewSecManuModal');
     let viewModalInstance = null;
@@ -331,6 +353,12 @@ $(function () {
                                 <i class="bi bi-eye"></i>
                             </button>
                             <button type="button"
+                                    class="btn-action-icon btn-action-edit btn-edit-secmanu"
+                                    data-id="${item.id}"
+                                    title="Update Menu">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                            <button type="button"
                                     class="btn-action-icon btn-action-delete btn-delete-secmanu"
                                     data-id="${item.id}"
                                     title="Delete Menu">
@@ -535,8 +563,8 @@ $(function () {
         }
     });
 
-    // 8.5. Create SecurityManu & Searchable Parent Menu Combobox
-    function loadParentMenus() {
+    // 8.5. Searchable Parent Menu Combobox + Create & Edit SecurityManu
+    function loadParentMenus(onLoaded) {
         const token = getAuthToken();
         const headers = { 'Accept': 'application/json' };
         if (token) {
@@ -557,7 +585,7 @@ $(function () {
                 } else {
                     parentMenusList = [];
                 }
-                renderParentMenuDropdown($createParentMenuSearch.val());
+                if (typeof onLoaded === 'function') onLoaded();
             },
             error: function (xhr) {
                 console.error('[SecurityManus] Failed to load parent menus:', xhr);
@@ -566,143 +594,190 @@ $(function () {
         });
     }
 
-    function renderParentMenuDropdown(filterText) {
-        const query = (filterText || '').trim().toLowerCase();
-        filteredParentMenus = parentMenusList.filter(function (pm) {
-            const name = (pm.manuName || '').toLowerCase();
-            return !query || name.includes(query);
-        });
+    function initParentMenuCombobox(opts) {
+        const $wrap = $(opts.wrapSelector);
+        const $hiddenId = $(opts.hiddenIdSelector);
+        const $search = $(opts.searchSelector);
+        const $clearBtn = $(opts.clearSelector);
+        const $dropdown = $(opts.dropdownSelector);
+        let filtered = [];
+        let highlightedIdx = -1;
+        let excludedId = null;
 
-        highlightedParentIndex = filteredParentMenus.length > 0 ? 0 : -1;
-        $createParentMenuDropdown.empty();
+        function render(filterText) {
+            const query = (filterText || '').trim().toLowerCase();
+            filtered = parentMenusList.filter(function (pm) {
+                if (excludedId !== null && pm.id === excludedId) return false;
+                const name = (pm.manuName || '').toLowerCase();
+                return !query || name.includes(query);
+            });
 
-        if (filteredParentMenus.length === 0) {
-            $createParentMenuDropdown.append('<li class="parent-menu-empty">No matching parent menus</li>');
-            return;
-        }
+            highlightedIdx = filtered.length > 0 ? 0 : -1;
+            $dropdown.empty();
 
-        const selectedId = $createParentManuId.val();
-        filteredParentMenus.forEach(function (pm, idx) {
-            const isSelected = String(pm.id) === String(selectedId);
-            const isActive = idx === highlightedParentIndex;
-            const iconCls = sanitizeIconClass(pm.icon);
-            $createParentMenuDropdown.append(`
-                <li class="parent-menu-option ${isActive ? 'active' : ''} ${isSelected ? 'selected' : ''}"
-                    data-index="${idx}"
-                    data-id="${pm.id}"
-                    role="option"
-                    aria-selected="${isSelected ? 'true' : 'false'}">
-                    <span class="d-flex align-items-center gap-2">
-                        <i class="${iconCls} text-primary"></i>
-                        <span>${escapeHtml(pm.manuName || 'Unnamed')}</span>
-                    </span>
-                    <span class="text-muted small">#${pm.id}</span>
-                </li>
-            `);
-        });
-    }
-
-    function openParentDropdown() {
-        renderParentMenuDropdown($createParentMenuSearch.val());
-        $createParentMenuDropdown.addClass('show');
-        $createParentMenuSearch.attr('aria-expanded', 'true');
-    }
-
-    function closeParentDropdown() {
-        $createParentMenuDropdown.removeClass('show');
-        $createParentMenuSearch.attr('aria-expanded', 'false');
-        highlightedParentIndex = -1;
-    }
-
-    function updateParentHighlight() {
-        const $options = $createParentMenuDropdown.find('.parent-menu-option');
-        $options.removeClass('active');
-        if (highlightedParentIndex >= 0 && highlightedParentIndex < $options.length) {
-            const $active = $options.eq(highlightedParentIndex);
-            $active.addClass('active');
-            $active[0].scrollIntoView({ block: 'nearest' });
-        }
-    }
-
-    function selectParentMenu(item) {
-        if (!item) return;
-        $createParentManuId.val(item.id);
-        $createParentMenuSearch.val(item.manuName || '');
-        $clearCreateParentMenu.show();
-        closeParentDropdown();
-    }
-
-    $createParentMenuSearch.on('focus', function () {
-        openParentDropdown();
-    });
-
-    $createParentMenuSearch.on('input', function () {
-        const val = $(this).val();
-        $createParentManuId.val('');
-        if (val.trim().length > 0) {
-            $clearCreateParentMenu.show();
-        } else {
-            $clearCreateParentMenu.hide();
-        }
-        openParentDropdown();
-    });
-
-    $createParentMenuSearch.on('keydown', function (e) {
-        const isOpen = $createParentMenuDropdown.hasClass('show');
-
-        if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            if (!isOpen) {
-                openParentDropdown();
+            if (filtered.length === 0) {
+                $dropdown.append('<li class="parent-menu-empty">No matching parent menus</li>');
                 return;
             }
-            if (filteredParentMenus.length > 0) {
-                highlightedParentIndex = (highlightedParentIndex + 1) % filteredParentMenus.length;
-                updateParentHighlight();
+
+            const selectedId = $hiddenId.val();
+            filtered.forEach(function (pm, idx) {
+                const isSelected = String(pm.id) === String(selectedId);
+                const isActive = idx === highlightedIdx;
+                const iconCls = sanitizeIconClass(pm.icon);
+                $dropdown.append(`
+                    <li class="parent-menu-option ${isActive ? 'active' : ''} ${isSelected ? 'selected' : ''}"
+                        data-index="${idx}"
+                        data-id="${pm.id}"
+                        role="option"
+                        aria-selected="${isSelected ? 'true' : 'false'}">
+                        <span class="d-flex align-items-center gap-2">
+                            <i class="${iconCls} text-primary"></i>
+                            <span>${escapeHtml(pm.manuName || 'Unnamed')}</span>
+                        </span>
+                        <span class="text-muted small">#${pm.id}</span>
+                    </li>
+                `);
+            });
+        }
+
+        function open() {
+            render($search.val());
+            $dropdown.addClass('show');
+            $search.attr('aria-expanded', 'true');
+        }
+
+        function close() {
+            $dropdown.removeClass('show');
+            $search.attr('aria-expanded', 'false');
+            highlightedIdx = -1;
+        }
+
+        function updateHighlight() {
+            const $options = $dropdown.find('.parent-menu-option');
+            $options.removeClass('active');
+            if (highlightedIdx >= 0 && highlightedIdx < $options.length) {
+                const $active = $options.eq(highlightedIdx);
+                $active.addClass('active');
+                $active[0].scrollIntoView({ block: 'nearest' });
             }
-        } else if (e.key === 'ArrowUp') {
+        }
+
+        function selectItem(item) {
+            if (!item) return;
+            $hiddenId.val(item.id);
+            $search.val(item.manuName || '');
+            $clearBtn.show();
+            close();
+        }
+
+        $search.on('focus', function () {
+            open();
+        });
+
+        $search.on('input', function () {
+            const val = $(this).val();
+            $hiddenId.val('');
+            if (val.trim().length > 0) {
+                $clearBtn.show();
+            } else {
+                $clearBtn.hide();
+            }
+            open();
+        });
+
+        $search.on('keydown', function (e) {
+            const isOpen = $dropdown.hasClass('show');
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (!isOpen) {
+                    open();
+                    return;
+                }
+                if (filtered.length > 0) {
+                    highlightedIdx = (highlightedIdx + 1) % filtered.length;
+                    updateHighlight();
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (!isOpen) {
+                    open();
+                    return;
+                }
+                if (filtered.length > 0) {
+                    highlightedIdx = (highlightedIdx - 1 + filtered.length) % filtered.length;
+                    updateHighlight();
+                }
+            } else if (e.key === 'Enter') {
+                if (isOpen && highlightedIdx >= 0 && highlightedIdx < filtered.length) {
+                    e.preventDefault();
+                    selectItem(filtered[highlightedIdx]);
+                }
+            } else if (e.key === 'Escape') {
+                if (isOpen) {
+                    e.preventDefault();
+                    close();
+                }
+            }
+        });
+
+        $dropdown.on('mousedown', '.parent-menu-option', function (e) {
             e.preventDefault();
-            if (!isOpen) {
-                openParentDropdown();
-                return;
+            const idx = parseInt($(this).data('index'), 10);
+            if (!isNaN(idx) && filtered[idx]) {
+                selectItem(filtered[idx]);
             }
-            if (filteredParentMenus.length > 0) {
-                highlightedParentIndex = (highlightedParentIndex - 1 + filteredParentMenus.length) % filteredParentMenus.length;
-                updateParentHighlight();
+        });
+
+        $clearBtn.on('click', function () {
+            $hiddenId.val('');
+            $search.val('');
+            $(this).hide();
+            $search.trigger('focus');
+            open();
+        });
+
+        $(document).on('click', function (e) {
+            if (!$wrap.is(e.target) && $wrap.has(e.target).length === 0) {
+                close();
             }
-        } else if (e.key === 'Enter') {
-            if (isOpen && highlightedParentIndex >= 0 && highlightedParentIndex < filteredParentMenus.length) {
-                e.preventDefault();
-                selectParentMenu(filteredParentMenus[highlightedParentIndex]);
+        });
+
+        return {
+            setValue: function (id, name, excludeId) {
+                excludedId = excludeId !== undefined ? excludeId : null;
+                $hiddenId.val(id ? String(id) : '');
+                $search.val(name || '');
+                if (name) {
+                    $clearBtn.show();
+                } else {
+                    $clearBtn.hide();
+                }
+                close();
+            },
+            refreshIfOpen: function () {
+                if ($dropdown.hasClass('show')) {
+                    render($search.val());
+                }
             }
-        } else if (e.key === 'Escape') {
-            if (isOpen) {
-                e.preventDefault();
-                closeParentDropdown();
-            }
-        }
+        };
+    }
+
+    const createParentCombo = initParentMenuCombobox({
+        wrapSelector: '#createParentMenuCombobox',
+        hiddenIdSelector: '#createParentManuId',
+        searchSelector: '#createParentMenuSearch',
+        clearSelector: '#clearCreateParentMenu',
+        dropdownSelector: '#createParentMenuDropdown'
     });
 
-    $(document).on('mousedown', '.parent-menu-option', function (e) {
-        e.preventDefault();
-        const idx = parseInt($(this).data('index'), 10);
-        if (!isNaN(idx) && filteredParentMenus[idx]) {
-            selectParentMenu(filteredParentMenus[idx]);
-        }
-    });
-
-    $clearCreateParentMenu.on('click', function () {
-        $createParentManuId.val('');
-        $createParentMenuSearch.val('');
-        $(this).hide();
-        $createParentMenuSearch.trigger('focus');
-        openParentDropdown();
-    });
-
-    $(document).on('click', function (e) {
-        if (!$(e.target).closest('#createParentMenuCombobox').length) {
-            closeParentDropdown();
-        }
+    const editParentCombo = initParentMenuCombobox({
+        wrapSelector: '#editParentMenuCombobox',
+        hiddenIdSelector: '#editParentManuId',
+        searchSelector: '#editParentMenuSearch',
+        clearSelector: '#clearEditParentMenu',
+        dropdownSelector: '#editParentMenuDropdown'
     });
 
     $createIcon.on('input', function () {
@@ -710,12 +785,14 @@ $(function () {
         $createIconPreview.html(`<i class="${iconCls}"></i>`);
     });
 
+    $editIcon.on('input', function () {
+        const iconCls = sanitizeIconClass($(this).val());
+        $editIconPreview.html(`<i class="${iconCls}"></i>`);
+    });
+
     $btnOpenCreate.on('click', function () {
         $createAlert.addClass('d-none').text('');
-        $createParentManuId.val('');
-        $createParentMenuSearch.val('');
-        $clearCreateParentMenu.hide();
-        closeParentDropdown();
+        createParentCombo.setValue(null, '', null);
         $createManuName.val('');
         $createControllerName.val('');
         $createActionName.val('');
@@ -723,7 +800,9 @@ $(function () {
         $createIconPreview.html('<i class="bi bi-menu-button-wide"></i>');
         $createSort.val('1');
 
-        loadParentMenus();
+        loadParentMenus(function () {
+            createParentCombo.refreshIfOpen();
+        });
 
         if (createModalInstance) {
             createModalInstance.show();
@@ -731,34 +810,33 @@ $(function () {
         }
     });
 
-    $createForm.on('submit', function (e) {
-        e.preventDefault();
-        $createAlert.addClass('d-none').text('');
+    function submitSecManuForm(opts) {
+        opts.$alert.addClass('d-none').text('');
 
-        const manuName = $createManuName.val().trim();
+        const manuName = opts.$name.val().trim();
         if (!manuName) {
-            $createAlert.removeClass('d-none').text('Menu Name is required.');
-            $createManuName.trigger('focus');
+            opts.$alert.removeClass('d-none').text('Menu Name is required.');
+            opts.$name.trigger('focus');
             return;
         }
 
-        const parentIdRaw = $createParentManuId.val();
+        const parentIdRaw = opts.$parentId.val();
         const parentManuId = parentIdRaw ? parseInt(parentIdRaw, 10) : null;
-        const sortParsed = parseInt($createSort.val(), 10);
+        const sortParsed = parseInt(opts.$sort.val(), 10);
         const sortVal = isNaN(sortParsed) ? 0 : sortParsed;
 
         const payload = {
-            id: 0,
+            id: opts.id,
             parentManuId: parentManuId,
             manuName: manuName,
-            controllerName: $createControllerName.val().trim(),
-            actionName: $createActionName.val().trim(),
-            icon: $createIcon.val().trim(),
+            controllerName: opts.$controller.val().trim(),
+            actionName: opts.$action.val().trim(),
+            icon: opts.$icon.val().trim(),
             sort: sortVal
         };
 
-        $btnSubmitCreate.prop('disabled', true);
-        $btnSubmitCreateText.text('Saving...');
+        opts.$btn.prop('disabled', true);
+        opts.$btnText.text(opts.loadingText);
 
         const token = getAuthToken();
         const headers = {
@@ -771,25 +849,27 @@ $(function () {
 
         $.ajax({
             url: BASE_SECMANU_URL,
-            type: 'POST',
+            type: opts.method,
             data: JSON.stringify(payload),
             headers: headers,
             dataType: 'json',
             success: function (res) {
                 if (res && res.succeeded === false) {
-                    $createAlert.removeClass('d-none').text(res.message || 'Failed to create security menu.');
+                    opts.$alert.removeClass('d-none').text(res.message || opts.defaultError);
                     return;
                 }
-                if (createModalInstance) {
-                    createModalInstance.hide();
+                if (opts.modalInstance) {
+                    opts.modalInstance.hide();
                 }
-                const successMsg = (res && res.message) ? res.message : 'Security menu created successfully.';
+                const successMsg = (res && res.message) ? res.message : opts.defaultSuccess;
                 showToast(successMsg, true);
-                currentPageNumber = 1;
+                if (opts.resetPage) {
+                    currentPageNumber = 1;
+                }
                 loadSecurityManus();
             },
             error: function (xhr) {
-                let errorMsg = 'Failed to create security menu.';
+                let errorMsg = opts.defaultError;
                 if (xhr.status === 401) {
                     errorMsg = 'Session expired or unauthorized. Please re-login.';
                 } else if (xhr.responseJSON && xhr.responseJSON.message) {
@@ -798,12 +878,86 @@ $(function () {
                     const firstKey = Object.keys(xhr.responseJSON.errors)[0];
                     errorMsg = xhr.responseJSON.errors[firstKey][0] || errorMsg;
                 }
-                $createAlert.removeClass('d-none').text(errorMsg);
+                opts.$alert.removeClass('d-none').text(errorMsg);
             },
             complete: function () {
-                $btnSubmitCreate.prop('disabled', false);
-                $btnSubmitCreateText.text('Save Menu');
+                opts.$btn.prop('disabled', false);
+                opts.$btnText.text(opts.defaultBtnText);
             }
+        });
+    }
+
+    $createForm.on('submit', function (e) {
+        e.preventDefault();
+        submitSecManuForm({
+            id: 0,
+            method: 'POST',
+            modalInstance: createModalInstance,
+            $alert: $createAlert,
+            $parentId: $createParentManuId,
+            $name: $createManuName,
+            $controller: $createControllerName,
+            $action: $createActionName,
+            $icon: $createIcon,
+            $sort: $createSort,
+            $btn: $btnSubmitCreate,
+            $btnText: $btnSubmitCreateText,
+            loadingText: 'Saving...',
+            defaultBtnText: 'Save Menu',
+            defaultSuccess: 'Security menu created successfully.',
+            defaultError: 'Failed to create security menu.',
+            resetPage: true
+        });
+    });
+
+    $(document).on('click', '.btn-edit-secmanu', function () {
+        const id = parseInt($(this).data('id'), 10);
+        const item = allFetchedItems.find(x => x.id === id);
+        if (!item) return;
+
+        $editAlert.addClass('d-none').text('');
+        $editId.val(item.id);
+        editParentCombo.setValue(item.parentManuId, item.parentManuName || '', item.id);
+        $editManuName.val(item.manuName || '');
+        $editControllerName.val(item.controllerName || '');
+        $editActionName.val(item.actionName || '');
+        $editIcon.val(item.icon || '');
+        $editIconPreview.html(`<i class="${sanitizeIconClass(item.icon)}"></i>`);
+        $editSort.val(item.sort != null ? item.sort : 0);
+
+        loadParentMenus(function () {
+            editParentCombo.refreshIfOpen();
+        });
+
+        if (editModalInstance) {
+            editModalInstance.show();
+            setTimeout(function () { $editManuName.trigger('focus'); }, 200);
+        }
+    });
+
+    $editForm.on('submit', function (e) {
+        e.preventDefault();
+        const id = parseInt($editId.val(), 10);
+        if (!id) return;
+
+        submitSecManuForm({
+            id: id,
+            method: 'PUT',
+            modalInstance: editModalInstance,
+            $alert: $editAlert,
+            $parentId: $editParentManuId,
+            $name: $editManuName,
+            $controller: $editControllerName,
+            $action: $editActionName,
+            $icon: $editIcon,
+            $sort: $editSort,
+            $btn: $btnSubmitEdit,
+            $btnText: $btnSubmitEditText,
+            loadingText: 'Updating...',
+            defaultBtnText: 'Update Menu',
+            defaultSuccess: 'Security menu updated successfully.',
+            defaultError: 'Failed to update security menu.',
+            resetPage: false
         });
     });
 

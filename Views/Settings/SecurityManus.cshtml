@@ -284,6 +284,18 @@
         transform: translateY(-1px);
     }
 
+    .btn-action-icon.btn-action-edit {
+        border: 1.5px solid #fde047;
+        color: #ca8a04;
+    }
+
+    .btn-action-icon.btn-action-edit:hover {
+        background-color: #fefce8;
+        border-color: #eab308;
+        color: #a16207;
+        transform: translateY(-1px);
+    }
+
     .secmanu-actions-group {
         display: inline-flex;
         align-items: center;
@@ -557,7 +569,7 @@
                         <th style="min-width: 170px;">PARENT MENU</th>
                         <th style="min-width: 210px;">CONTROLLER / ACTION</th>
                         <th style="width: 90px;" class="text-center">SORT</th>
-                        <th style="width: 110px;" class="text-end">ACTION</th>
+                        <th style="width: 135px;" class="text-end">ACTION</th>
                     </tr>
                 </thead>
                 <tbody id="secManuTableBody">
@@ -746,6 +758,136 @@
                     <button type="submit" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold d-inline-flex align-items-center gap-2" id="btnSubmitCreateSecManu">
                         <i class="bi bi-check-lg"></i>
                         <span id="btnSubmitCreateText">Save Menu</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit SecurityManu Modal -->
+<div class="modal fade" id="editSecManuModal" tabindex="-1" aria-labelledby="editSecManuModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header border-bottom px-4 py-3 bg-light d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-warning text-dark p-2 rounded-3 fs-6">
+                        <i class="bi bi-pencil-square"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark m-0" id="editSecManuModalTitle">Update Menu</h5>
+                        <small class="text-muted">Modify security menu configuration</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form id="editSecManuForm" novalidate>
+                <input type="hidden" id="editSecManuId" name="Id" />
+                <div class="modal-body p-4">
+                    <div class="alert alert-danger py-2 px-3 small rounded-3 d-none mb-3" id="editSecManuAlert" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label for="editParentMenuSearch" class="form-label small fw-bold text-dark mb-1">
+                            Parent Menu
+                        </label>
+                        <div class="parent-menu-combobox" id="editParentMenuCombobox">
+                            <input type="hidden" id="editParentManuId" name="ParentManuId" value="" />
+                            <div class="parent-menu-input-wrap">
+                                <input type="text"
+                                       class="form-control rounded-3"
+                                       id="editParentMenuSearch"
+                                       placeholder="Search parent menu (leave empty for root)..."
+                                       autocomplete="off"
+                                       role="combobox"
+                                       aria-expanded="false"
+                                       aria-autocomplete="list"
+                                       aria-controls="editParentMenuDropdown" />
+                                <button type="button" class="parent-menu-clear-btn" id="clearEditParentMenu" title="Clear parent menu">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                            <ul class="parent-menu-dropdown" id="editParentMenuDropdown" role="listbox"></ul>
+                        </div>
+                        <div class="form-text small">Use Up/Down arrows and Enter to select a parent menu, or leave blank for a root menu.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editManuName" class="form-label small fw-bold text-dark mb-1">
+                            Menu Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               class="form-control rounded-3"
+                               id="editManuName"
+                               name="ManuName"
+                               maxlength="100"
+                               placeholder="e.g. Brand Image"
+                               required />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="editControllerName" class="form-label small fw-bold text-dark mb-1">
+                                Controller Name
+                            </label>
+                            <input type="text"
+                                   class="form-control rounded-3"
+                                   id="editControllerName"
+                                   name="ControllerName"
+                                   maxlength="100"
+                                   placeholder="e.g. Dashboard" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editActionName" class="form-label small fw-bold text-dark mb-1">
+                                Action Name
+                            </label>
+                            <input type="text"
+                                   class="form-control rounded-3"
+                                   id="editActionName"
+                                   name="ActionName"
+                                   maxlength="100"
+                                   placeholder="e.g. BrandImages" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-2">
+                        <div class="col-md-8">
+                            <label for="editIcon" class="form-label small fw-bold text-dark mb-1">
+                                Icon Class
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light rounded-start-3" id="editIconPreview">
+                                    <i class="bi bi-menu-button-wide"></i>
+                                </span>
+                                <input type="text"
+                                       class="form-control rounded-end-3"
+                                       id="editIcon"
+                                       name="Icon"
+                                       maxlength="100"
+                                       placeholder="e.g. bi bi-image submenu-icon" />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="editSort" class="form-label small fw-bold text-dark mb-1">
+                                Sort Order
+                            </label>
+                            <input type="number"
+                                   class="form-control rounded-3"
+                                   id="editSort"
+                                   name="Sort"
+                                   min="0"
+                                   value="1" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top px-4 py-3 bg-light d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-outline-secondary px-3 py-2 rounded-3 fw-semibold" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-warning text-dark px-4 py-2 rounded-3 fw-semibold d-inline-flex align-items-center gap-2" id="btnSubmitEditSecManu">
+                        <i class="bi bi-check-lg"></i>
+                        <span id="btnSubmitEditText">Update Menu</span>
                     </button>
                 </div>
             </form>
