@@ -24,6 +24,7 @@ $(function () {
     const GET_ALL_ROLES_FALLBACK_URL = `${apiBaseUrl}/api/Role/GetAll`;
     const GET_ALL_SECURITY_MANUS_URL = `${apiBaseUrl}/api/SecurityManu/GetAllSecurityManus`;
     const GET_PERMISSIONS_BY_ROLE_URL = `${apiBaseUrl}/api/SecurityRolePermission/GetAllByRoleId`;
+    const BASE_ROLE_PERMISSION_URL = `${apiBaseUrl}/api/SecurityRolePermission`;
 
     // Role Combobox Elements
     const $roleCombobox = $('#roleSearchCombobox');
@@ -43,12 +44,27 @@ $(function () {
     const $emptyState = $('#tableEmptyState');
     const $errorMessageText = $('#errorMessageText');
     const $btnRetry = $('#btnRetryPermissions');
+    const $form = $('#rolePermissionsForm');
+    const $footer = $('#rolePermissionsFooter');
+    const $modeHint = $('#rolePermissionsModeHint');
+    const $btnSave = $('#btnSaveRolePermissions');
+    const $btnSaveText = $('#btnSaveRolePermissionsText');
+    const $btnUpdate = $('#btnUpdateRolePermissions');
+    const $btnUpdateText = $('#btnUpdateRolePermissionsText');
+
+    const $toastEl = $('#dashToast');
+    let toastInstance = null;
+    if ($toastEl.length && typeof bootstrap !== 'undefined') {
+        toastInstance = new bootstrap.Toast($toastEl[0], { delay: 3500 });
+    }
+    const $toastMessage = $('#dashToastMessage');
 
     // State
     let rolesList = [];
     let filteredRoles = [];
     let highlightedRoleIndex = -1;
     let currentRole = null;
+    let hasExistingPermissions = false;
     const expandedParentIds = new Set();
 
     // 2. Helper Utilities
@@ -92,12 +108,25 @@ $(function () {
         return cleaned || 'bi bi-menu-button-wide';
     }
 
+    function showToast(message, isSuccess = true) {
+        if (!toastInstance) return;
+        $toastMessage.text(message);
+        const $icon = $toastEl.find('.dash-toast-icon');
+        if (isSuccess) {
+            $icon.attr('class', 'bi bi-check-circle-fill text-success fs-5 dash-toast-icon');
+        } else {
+            $icon.attr('class', 'bi bi-exclamation-triangle-fill text-danger fs-5 dash-toast-icon');
+        }
+        toastInstance.show();
+    }
+
     function showState(state) {
         $selectRoleState.addClass('d-none');
         $loadingState.addClass('d-none');
         $errorState.addClass('d-none');
         $emptyState.addClass('d-none');
         $table.addClass('d-none');
+        $footer.addClass('d-none');
 
         switch (state) {
             case 'select-role':
@@ -114,7 +143,21 @@ $(function () {
                 break;
             case 'normal':
                 $table.removeClass('d-none');
+                $footer.removeClass('d-none');
                 break;
+        }
+    }
+
+    function updateActionButtonMode(hasExisting) {
+        hasExistingPermissions = hasExisting;
+        if (hasExisting) {
+            $btnSave.addClass('d-none');
+            $btnUpdate.removeClass('d-none');
+            $modeHint.text('Existing permissions loaded. Click Update Permissions to save changes.');
+        } else {
+            $btnUpdate.addClass('d-none');
+            $btnSave.removeClass('d-none');
+            $modeHint.text('No permissions saved for this role yet. Select permissions and click Save Permissions.');
         }
     }
 
@@ -370,6 +413,7 @@ $(function () {
                     }
                 });
 
+                updateActionButtonMode(permissions.length > 0);
                 renderPermissionsTable(menus, permByMenuId);
                 showState('normal');
             })
@@ -448,8 +492,10 @@ $(function () {
                    <input type="checkbox" class="form-check-input perm-checkbox perm-report" data-menu-id="${menu.id}" ${isReport ? 'checked' : ''} />
                </td>`;
 
+        const permId = perm && perm.id ? perm.id : 0;
+
         return `
-            <tr data-menu-id="${menu.id}" ${parentAttr} class="${rowClasses.join(' ')}" ${displayStyle}>
+            <tr data-menu-id="${menu.id}" data-perm-id="${permId}" ${parentAttr} class="${rowClasses.join(' ')}" ${displayStyle}>
                 <td>
                     <div class="d-flex align-items-center gap-2">
                         ${toggleBtnHtml}
@@ -571,6 +617,93 @@ $(function () {
         if (currentRole && currentRole.id) {
             loadRolePermissionMatrix(currentRole.id);
         }
+    });
+
+    // 6. Save / Update Role Permissions
+    $form.on('submit', function (e) {
+        e.preventDefault();
+        if (!currentRole || !currentRole.id) {
+            showToast('Please select a role first.', false);
+            return;
+        }
+
+        const roleId = currentRole.id;
+        const payload = [];
+
+        $tableBody.find('tr[data-menu-id]').each(function () {
+            const $row = $(this);
+            const menuId = parseInt($row.data('menu-id'), 10);
+            const permId = parseInt($row.data('perm-id'), 10) || 0;
+            const isView = $row.find('.perm-view').is(':checked');
+            const isInsert = $row.find('.perm-insert').is(':checked');
+            const isModify = $row.find('.perm-modify').is(':checked');
+            const isDelete = $row.find('.perm-delete').is(':checked');
+            const isReport = $row.find('.perm-report').is(':checked');
+
+            if (permId > 0 || isView || isInsert || isModify || isDelete || isReport) {
+                payload.push({
+                    id: permId,
+                    roleId: roleId,
+                    securityManuId: menuId,
+                    isView: isView,
+                    isInsert: isInsert,
+                    isModify: isModify,
+                    isDelete: isDelete,
+                    isReport: isReport
+                });
+            }
+        });
+
+        if (payload.length === 0) {
+            showToast('Please select at least one permission before saving.', false);
+            return;
+        }
+
+        const isUpdate = hasExistingPermissions;
+        const $activeBtn = isUpdate ? $btnUpdate : $btnSave;
+        const $activeText = isUpdate ? $btnUpdateText : $btnSaveText;
+        const defaultText = isUpdate ? 'Update Permissions' : 'Save Permissions';
+
+        $activeBtn.prop('disabled', true);
+        $activeText.text(isUpdate ? 'Updating...' : 'Saving...');
+
+        const headers = getAuthHeaders();
+        headers['Content-Type'] = 'application/json';
+
+        $.ajax({
+            url: BASE_ROLE_PERMISSION_URL,
+            type: isUpdate ? 'PUT' : 'POST',
+            data: JSON.stringify(payload),
+            headers: headers,
+            dataType: 'json',
+            success: function (res) {
+                if (res && res.succeeded === false) {
+                    showToast(res.message || 'Failed to save role permissions.', false);
+                    return;
+                }
+                const successMsg = (res && res.message)
+                    ? res.message
+                    : (isUpdate ? 'Role permissions updated successfully.' : 'Role permissions saved successfully.');
+                showToast(successMsg, true);
+                loadRolePermissionMatrix(roleId);
+            },
+            error: function (xhr) {
+                let errorMsg = isUpdate ? 'Failed to update role permissions.' : 'Failed to save role permissions.';
+                if (xhr.status === 401) {
+                    errorMsg = 'Session expired or unauthorized. Please re-login.';
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                } else if (xhr.responseJSON && xhr.responseJSON.errors) {
+                    const firstKey = Object.keys(xhr.responseJSON.errors)[0];
+                    errorMsg = xhr.responseJSON.errors[firstKey][0] || errorMsg;
+                }
+                showToast(errorMsg, false);
+            },
+            complete: function () {
+                $activeBtn.prop('disabled', false);
+                $activeText.text(defaultText);
+            }
+        });
     });
 
     // Initial Load
