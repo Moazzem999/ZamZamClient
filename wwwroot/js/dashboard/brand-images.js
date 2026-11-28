@@ -28,10 +28,10 @@ $(function () {
         `);
     }
 
-    // Ensure "Add Brand Image" button exists in header toolbar
+    // Ensure "Add Brand Image" button exists in header toolbar (hidden until IsInsert permission is verified)
     if (!$('#btnOpenCreateModal').length && $('#btnRefreshBrandImages').length) {
         $('#btnRefreshBrandImages').before(`
-            <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 shadow-sm" id="btnOpenCreateModal" title="Upload new brand image">
+            <button type="button" class="btn btn-primary btn-sm align-items-center gap-2 px-3 py-2 rounded-3 shadow-sm d-none" id="btnOpenCreateModal" title="Upload new brand image">
                 <i class="bi bi-plus-lg"></i>
                 <span class="fw-semibold">Add Brand Image</span>
             </button>
@@ -379,6 +379,159 @@ $(function () {
     let allBrandImages = [];
     let currentFilteredImages = [];
     let isFetching = false;
+    let brandImagePermissions = {
+        isInsert: false,
+        isModify: false,
+        isDelete: false
+    };
+
+    function getCookieValue(name) {
+        const cookies = document.cookie.split(';');
+        for (let c of cookies) {
+            const idx = c.indexOf('=');
+            if (idx === -1) continue;
+            const key = c.slice(0, idx).trim();
+            if (key === name) {
+                return decodeURIComponent(c.slice(idx + 1).trim());
+            }
+        }
+        return '';
+    }
+
+    function getCurrentUserRoleId() {
+        try {
+            const userRaw = localStorage.getItem('user');
+            if (userRaw) {
+                const user = JSON.parse(userRaw);
+                const directId = user.roleId ?? user.RoleId;
+                if (directId != null && directId !== '') {
+                    const parsed = parseInt(directId, 10);
+                    if (!isNaN(parsed)) return parsed;
+                }
+            }
+        } catch (e) {}
+
+        const token = getAuthToken();
+        if (token && token.split('.').length === 3) {
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(atob(base64).split('').map(function (c) {
+                    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+                }).join(''));
+                const claims = JSON.parse(jsonPayload);
+                const claimRoleId = claims.RoleId ?? claims.roleId ?? claims.roleid;
+                if (claimRoleId != null && claimRoleId !== '') {
+                    const parsed = parseInt(claimRoleId, 10);
+                    if (!isNaN(parsed)) return parsed;
+                }
+            } catch (e) {}
+        }
+        return null;
+    }
+
+    function applyCreateButtonPermission() {
+        const $createBtn = $('#btnOpenCreateModal');
+        if (!$createBtn.length) return;
+        if (brandImagePermissions.isInsert) {
+            $createBtn.removeClass('d-none').addClass('d-inline-flex');
+        } else {
+            $createBtn.removeClass('d-inline-flex').addClass('d-none');
+        }
+    }
+
+    function setBrandImagePermissions(perms) {
+        brandImagePermissions = {
+            isInsert: Boolean(perms && perms.isInsert),
+            isModify: Boolean(perms && perms.isModify),
+            isDelete: Boolean(perms && perms.isDelete)
+        };
+        applyCreateButtonPermission();
+        if (allBrandImages.length > 0) {
+            applyFilterAndRender();
+        }
+    }
+
+    function resolveBrandImagePermissions() {
+        let brandImagesMenuId = null;
+
+        // 1. Check cached sidebar cookie for menu ID and any embedded permission flags
+        try {
+            const rawSidebar = getCookieValue('zamzam_sidebar_menus');
+            if (rawSidebar) {
+                const menus = JSON.parse(rawSidebar);
+                if (Array.isArray(menus)) {
+                    const match = menus.find(m =>
+                        m &&
+                        String(m.c || '').toLowerCase() === 'dashboard' &&
+                        String(m.a || '').toLowerCase() === 'brandimages'
+                    );
+                    if (match) {
+                        brandImagesMenuId = match.id;
+                    }
+                }
+            }
+        } catch (e) {}
+
+        // 2. Check cached localStorage role permissions for instant UI state
+        try {
+            const rawPerms = localStorage.getItem('zamzam_role_permissions');
+            if (rawPerms) {
+                const perms = JSON.parse(rawPerms);
+                if (Array.isArray(perms)) {
+                    const match = perms.find(p =>
+                        p && (
+                            (brandImagesMenuId != null && p.securityManuId === brandImagesMenuId) ||
+                            (String(p.controllerName || '').toLowerCase() === 'dashboard' &&
+                             String(p.actionName || '').toLowerCase() === 'brandimages')
+                        )
+                    );
+                    if (match) {
+                        setBrandImagePermissions(match);
+                    }
+                }
+            }
+        } catch (e) {}
+
+        // 3. Always fetch live role permissions from API to stay authoritative
+        const roleId = getCurrentUserRoleId();
+        const token = getAuthToken();
+        if (!roleId || !token) return;
+
+        $.ajax({
+            url: `${apiBaseUrl}/api/SecurityRolePermission/GetAllByRoleId/${roleId}`,
+            type: 'GET',
+            dataType: 'json',
+            headers: {
+                'Accept': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            cache: false,
+            timeout: 10000,
+            success: function (res) {
+                const perms = (res && res.succeeded !== false && Array.isArray(res.data))
+                    ? res.data
+                    : (Array.isArray(res) ? res : []);
+
+                const match = perms.find(p =>
+                    p && (
+                        (brandImagesMenuId != null && p.securityManuId === brandImagesMenuId) ||
+                        (String(p.controllerName || '').toLowerCase() === 'dashboard' &&
+                         String(p.actionName || '').toLowerCase() === 'brandimages')
+                    )
+                );
+
+                if (match) {
+                    setBrandImagePermissions(match);
+                } else {
+                    setBrandImagePermissions({ isInsert: false, isModify: false, isDelete: false });
+                }
+            },
+            error: function (err) {
+                console.warn('[BrandImages] Failed to load live permissions:', err);
+            }
+        });
+    }
 
     // Helper: Escape HTML to prevent XSS
     function escapeHtml(text) {
@@ -626,6 +779,7 @@ $(function () {
                                 <i class="bi bi-eye"></i>
                             </button>
 
+                            ${brandImagePermissions.isModify ? `
                             <!-- Edit Modal Button -->
                             <button type="button" 
                                     class="dash-action-btn btn-edit text-primary" 
@@ -633,7 +787,9 @@ $(function () {
                                     title="Edit / Update brand image">
                                 <i class="bi bi-pencil-square"></i>
                             </button>
+                            ` : ''}
 
+                            ${brandImagePermissions.isDelete ? `
                             <!-- Delete Action Button -->
                             <button type="button" 
                                     class="dash-action-btn btn-delete text-danger" 
@@ -641,6 +797,7 @@ $(function () {
                                     title="Delete brand image">
                                 <i class="bi bi-trash3"></i>
                             </button>
+                            ` : ''}
                         </div>
                     </td>
                 </tr>
@@ -702,6 +859,7 @@ $(function () {
 
     // Open create modal
     $(document).on('click', '#btnOpenCreateModal', function () {
+        if (!brandImagePermissions.isInsert) return;
         ensureModalsInDom();
         resetCreateForm();
         const createModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('createBrandImageModal'));
@@ -795,6 +953,7 @@ $(function () {
     // Submit Create Form
     $(document).on('submit', '#createBrandImageForm', function (e) {
         e.preventDefault();
+        if (!brandImagePermissions.isInsert) return;
 
         const name = ($('#createImageName').val() || '').trim();
         const remarks = ($('#createImageRemarks').val() || '').trim();
@@ -881,6 +1040,7 @@ $(function () {
 
     // 8. Edit / Update Brand Image Modal Logic & API Call
     window.openEditBrandImageModal = function (imageId) {
+        if (!brandImagePermissions.isModify) return;
         ensureModalsInDom();
         const item = allBrandImages.find(x => x.id === imageId);
         if (!item) return;
@@ -1102,6 +1262,7 @@ $(function () {
 
     // 9. Delete Brand Image Confirmation & API Call
     window.confirmDeleteBrandImage = function (id) {
+        if (!brandImagePermissions.isDelete) return;
         ensureModalsInDom();
         const modalEl = document.getElementById('deleteConfirmModal');
         const item = allBrandImages.find(x => x.id === id);
@@ -1202,6 +1363,7 @@ $(function () {
         $searchInput.focus();
     });
 
-    // Initial API Fetch
+    // Initial Permission Resolution & API Fetch
+    resolveBrandImagePermissions();
     fetchBrandImages();
 });

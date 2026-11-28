@@ -117,6 +117,28 @@ $(function () {
                     }
                 });
 
+                const enrichedPerms = perms.map(function (p) {
+                    const m = menuById[p.securityManuId] || {};
+                    return {
+                        id: p.id,
+                        roleId: p.roleId,
+                        securityManuId: p.securityManuId,
+                        controllerName: p.controllerName || m.controllerName || '',
+                        actionName: p.actionName || m.actionName || '',
+                        isView: p.isView === true,
+                        isInsert: p.isInsert === true,
+                        isModify: p.isModify === true,
+                        isDelete: p.isDelete === true,
+                        isReport: p.isReport === true
+                    };
+                });
+
+                try {
+                    localStorage.setItem('zamzam_role_permissions', JSON.stringify(enrichedPerms));
+                } catch (storageEx) {
+                    console.warn('LocalStorage permissions error:', storageEx);
+                }
+
                 const compactMenus = perms
                     .filter(function (p) { return p && p.isView === true; })
                     .map(function (p) {
