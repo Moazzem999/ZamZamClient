@@ -474,6 +474,37 @@ $(function () {
     let isFetching = false;
     let selectedRecordForModal = null;
     let pendingDeleteId = null;
+    let aboutUsPermissions = {
+        isInsert: false,
+        isModify: false,
+        isDelete: false
+    };
+
+    function applyCreateButtonPermission() {
+        if (window.ZamZamPermissions) {
+            window.ZamZamPermissions.toggleButtonVisibility('#btnOpenCreateModal', aboutUsPermissions.isInsert);
+        }
+    }
+
+    function resolveAboutUsPermissions() {
+        if (!window.ZamZamPermissions) return;
+        window.ZamZamPermissions.resolvePagePermissions({
+            controller: 'Dashboard',
+            action: 'AboutUs',
+            apiBaseUrl: apiBaseUrl,
+            onChange: function (perms) {
+                aboutUsPermissions = {
+                    isInsert: Boolean(perms && perms.isInsert),
+                    isModify: Boolean(perms && perms.isModify),
+                    isDelete: Boolean(perms && perms.isDelete)
+                };
+                applyCreateButtonPermission();
+                if (allAboutUsRecords.length > 0) {
+                    applySearchFilter();
+                }
+            }
+        });
+    }
 
     // Helper: JWT Token extraction
     function getAuthToken() {
@@ -779,18 +810,22 @@ $(function () {
                                     title="View complete details">
                                 <i class="bi bi-eye"></i>
                             </button>
+                            ${aboutUsPermissions.isModify ? `
                             <button type="button" 
                                     class="dash-action-btn btn-edit text-primary" 
                                     onclick="window.openEditAboutUsModal(${id}); event.stopPropagation();" 
                                     title="Update About Us record">
                                 <i class="bi bi-pencil-square"></i>
                             </button>
+                            ` : ''}
+                            ${aboutUsPermissions.isDelete ? `
                             <button type="button" 
                                     class="dash-action-btn btn-delete text-danger" 
                                     onclick="window.confirmDeleteAboutUs(${id}); event.stopPropagation();" 
                                     title="Delete this record">
                                 <i class="bi bi-trash3"></i>
                             </button>
+                            ` : ''}
                         </div>
                     </td>
                 </tr>
@@ -854,6 +889,7 @@ $(function () {
 
     // 10. Open Create Modal
     $(document).on('click', '#btnOpenCreateModal', function () {
+        if (!aboutUsPermissions.isInsert) return;
         ensureModalsInDom();
         resetCreateForm();
         const createModalEl = document.getElementById('createAboutUsModal');
@@ -866,6 +902,7 @@ $(function () {
     // 11. Submit Create Form & API Call with Character Length Validations
     $(document).on('submit', '#createAboutUsForm', function (e) {
         e.preventDefault();
+        if (!aboutUsPermissions.isInsert) return;
 
         const sectionLabel = ($('#createSectionLabel').val() || '').trim();
         const mainHeading = ($('#createMainHeading').val() || '').trim();
@@ -1039,6 +1076,7 @@ $(function () {
 
     // 12. Open Edit / Update Modal
     window.openEditAboutUsModal = function (id) {
+        if (!aboutUsPermissions.isModify) return;
         ensureModalsInDom();
         const item = allAboutUsRecords.find(r => String(r.id || r.Id) === String(id));
         if (!item) return;
@@ -1086,6 +1124,7 @@ $(function () {
 
     // Open Edit modal from Detail modal
     $(document).on('click', '#btnEditFromDetailModal', function () {
+        if (!aboutUsPermissions.isModify) return;
         const modalEl = document.getElementById('aboutUsDetailModal');
         if (modalEl) {
             const inst = bootstrap.Modal.getInstance(modalEl);
@@ -1273,6 +1312,7 @@ $(function () {
 
     // 14. Ultra-Modern Delete Confirmation Modal (matching Brand Images)
     window.confirmDeleteAboutUs = function (id) {
+        if (!aboutUsPermissions.isDelete) return;
         ensureModalsInDom();
         pendingDeleteId = id;
 
@@ -1405,7 +1445,8 @@ $(function () {
         }
     });
 
-    // Initial Load
+    // Initial Permission Resolution & Data Load
+    resolveAboutUsPermissions();
     fetchAboutUsData();
 });
 

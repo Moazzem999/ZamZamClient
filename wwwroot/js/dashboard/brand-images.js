@@ -385,150 +385,28 @@ $(function () {
         isDelete: false
     };
 
-    function getCookieValue(name) {
-        const cookies = document.cookie.split(';');
-        for (let c of cookies) {
-            const idx = c.indexOf('=');
-            if (idx === -1) continue;
-            const key = c.slice(0, idx).trim();
-            if (key === name) {
-                return decodeURIComponent(c.slice(idx + 1).trim());
-            }
-        }
-        return '';
-    }
-
-    function getCurrentUserRoleId() {
-        try {
-            const userRaw = localStorage.getItem('user');
-            if (userRaw) {
-                const user = JSON.parse(userRaw);
-                const directId = user.roleId ?? user.RoleId;
-                if (directId != null && directId !== '') {
-                    const parsed = parseInt(directId, 10);
-                    if (!isNaN(parsed)) return parsed;
-                }
-            }
-        } catch (e) {}
-
-        const token = getAuthToken();
-        if (token && token.split('.').length === 3) {
-            try {
-                const base64Url = token.split('.')[1];
-                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-                const jsonPayload = decodeURIComponent(atob(base64).split('').map(function (c) {
-                    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-                }).join(''));
-                const claims = JSON.parse(jsonPayload);
-                const claimRoleId = claims.RoleId ?? claims.roleId ?? claims.roleid;
-                if (claimRoleId != null && claimRoleId !== '') {
-                    const parsed = parseInt(claimRoleId, 10);
-                    if (!isNaN(parsed)) return parsed;
-                }
-            } catch (e) {}
-        }
-        return null;
-    }
-
     function applyCreateButtonPermission() {
-        const $createBtn = $('#btnOpenCreateModal');
-        if (!$createBtn.length) return;
-        if (brandImagePermissions.isInsert) {
-            $createBtn.removeClass('d-none').addClass('d-inline-flex');
-        } else {
-            $createBtn.removeClass('d-inline-flex').addClass('d-none');
-        }
-    }
-
-    function setBrandImagePermissions(perms) {
-        brandImagePermissions = {
-            isInsert: Boolean(perms && perms.isInsert),
-            isModify: Boolean(perms && perms.isModify),
-            isDelete: Boolean(perms && perms.isDelete)
-        };
-        applyCreateButtonPermission();
-        if (allBrandImages.length > 0) {
-            applyFilterAndRender();
+        if (window.ZamZamPermissions) {
+            window.ZamZamPermissions.toggleButtonVisibility('#btnOpenCreateModal', brandImagePermissions.isInsert);
         }
     }
 
     function resolveBrandImagePermissions() {
-        let brandImagesMenuId = null;
-
-        // 1. Check cached sidebar cookie for menu ID and any embedded permission flags
-        try {
-            const rawSidebar = getCookieValue('zamzam_sidebar_menus');
-            if (rawSidebar) {
-                const menus = JSON.parse(rawSidebar);
-                if (Array.isArray(menus)) {
-                    const match = menus.find(m =>
-                        m &&
-                        String(m.c || '').toLowerCase() === 'dashboard' &&
-                        String(m.a || '').toLowerCase() === 'brandimages'
-                    );
-                    if (match) {
-                        brandImagesMenuId = match.id;
-                    }
+        if (!window.ZamZamPermissions) return;
+        window.ZamZamPermissions.resolvePagePermissions({
+            controller: 'Dashboard',
+            action: 'BrandImages',
+            apiBaseUrl: apiBaseUrl,
+            onChange: function (perms) {
+                brandImagePermissions = {
+                    isInsert: Boolean(perms && perms.isInsert),
+                    isModify: Boolean(perms && perms.isModify),
+                    isDelete: Boolean(perms && perms.isDelete)
+                };
+                applyCreateButtonPermission();
+                if (allBrandImages.length > 0) {
+                    applyFilterAndRender();
                 }
-            }
-        } catch (e) {}
-
-        // 2. Check cached localStorage role permissions for instant UI state
-        try {
-            const rawPerms = localStorage.getItem('zamzam_role_permissions');
-            if (rawPerms) {
-                const perms = JSON.parse(rawPerms);
-                if (Array.isArray(perms)) {
-                    const match = perms.find(p =>
-                        p && (
-                            (brandImagesMenuId != null && p.securityManuId === brandImagesMenuId) ||
-                            (String(p.controllerName || '').toLowerCase() === 'dashboard' &&
-                             String(p.actionName || '').toLowerCase() === 'brandimages')
-                        )
-                    );
-                    if (match) {
-                        setBrandImagePermissions(match);
-                    }
-                }
-            }
-        } catch (e) {}
-
-        // 3. Always fetch live role permissions from API to stay authoritative
-        const roleId = getCurrentUserRoleId();
-        const token = getAuthToken();
-        if (!roleId || !token) return;
-
-        $.ajax({
-            url: `${apiBaseUrl}/api/SecurityRolePermission/GetAllByRoleId/${roleId}`,
-            type: 'GET',
-            dataType: 'json',
-            headers: {
-                'Accept': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            cache: false,
-            timeout: 10000,
-            success: function (res) {
-                const perms = (res && res.succeeded !== false && Array.isArray(res.data))
-                    ? res.data
-                    : (Array.isArray(res) ? res : []);
-
-                const match = perms.find(p =>
-                    p && (
-                        (brandImagesMenuId != null && p.securityManuId === brandImagesMenuId) ||
-                        (String(p.controllerName || '').toLowerCase() === 'dashboard' &&
-                         String(p.actionName || '').toLowerCase() === 'brandimages')
-                    )
-                );
-
-                if (match) {
-                    setBrandImagePermissions(match);
-                } else {
-                    setBrandImagePermissions({ isInsert: false, isModify: false, isDelete: false });
-                }
-            },
-            error: function (err) {
-                console.warn('[BrandImages] Failed to load live permissions:', err);
             }
         });
     }
