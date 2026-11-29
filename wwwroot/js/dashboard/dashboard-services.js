@@ -138,6 +138,37 @@ $(function () {
     let hasPreviousPage = false;
     let hasNextPage = false;
     let currentModalService = null;
+    let servicePermissions = {
+        isInsert: false,
+        isModify: false,
+        isDelete: false
+    };
+
+    function applyCreateButtonPermission() {
+        if (window.ZamZamPermissions) {
+            window.ZamZamPermissions.toggleButtonVisibility('#btnOpenCreateServiceModal', servicePermissions.isInsert);
+        }
+    }
+
+    function resolveServicePermissions() {
+        if (!window.ZamZamPermissions) return;
+        window.ZamZamPermissions.resolvePagePermissions({
+            controller: 'Dashboard',
+            action: 'Services',
+            apiBaseUrl: apiBaseUrl,
+            onChange: function (perms) {
+                servicePermissions = {
+                    isInsert: Boolean(perms && perms.isInsert),
+                    isModify: Boolean(perms && perms.isModify),
+                    isDelete: Boolean(perms && perms.isDelete)
+                };
+                applyCreateButtonPermission();
+                if (allFetchedServices.length > 0) {
+                    renderServicesTable(allFetchedServices);
+                }
+            }
+        });
+    }
 
     // 3. Helper Functions
     function escapeHtml(text) {
@@ -415,15 +446,19 @@ $(function () {
                                 <i class="bi bi-eye"></i>
                             </button>
 
+                            ${servicePermissions.isModify ? `
                             <!-- 2. Yellow Edit Button -->
                             <button type="button" class="btn-action-icon btn-action-edit btn-edit-service" data-id="${serviceId}" title="Edit Service">
                                 <i class="bi bi-pencil-square"></i>
                             </button>
+                            ` : ''}
 
+                            ${servicePermissions.isDelete ? `
                             <!-- 3. Red Delete Button -->
                             <button type="button" class="btn-action-icon btn-action-delete btn-delete-service" data-id="${serviceId}" title="Delete Service">
                                 <i class="bi bi-trash3"></i>
                             </button>
+                            ` : ''}
                         </div>
                     </td>
                 </tr>
@@ -688,6 +723,10 @@ $(function () {
 
     // Open Create Modal
     $btnOpenCreate.on('click', function () {
+        if (!servicePermissions.isInsert) {
+            showToast('You do not have permission to create services.', 'bi bi-shield-exclamation text-warning');
+            return;
+        }
         resetCreateForm();
         if (createModalInstance) {
             createModalInstance.show();
@@ -697,6 +736,10 @@ $(function () {
     // 11. Submit Create Service Form (Calls POST /api/Services)
     $createForm.on('submit', function (e) {
         e.preventDefault();
+        if (!servicePermissions.isInsert) {
+            showToast('You do not have permission to create services.', 'bi bi-shield-exclamation text-warning');
+            return;
+        }
         if (isSubmitting) return;
 
         $createAlert.addClass('d-none').text('');
@@ -864,6 +907,10 @@ $(function () {
     }
 
     function openEditService(serviceId) {
+        if (!servicePermissions.isModify) {
+            showToast('You do not have permission to update services.', 'bi bi-shield-exclamation text-warning');
+            return;
+        }
         const service = allFetchedServices.find(s => s.id == serviceId);
         if (!service) {
             showToast('Service record not found', 'bi bi-exclamation-triangle-fill text-warning');
@@ -966,6 +1013,10 @@ $(function () {
 
     $editForm.on('submit', async function (e) {
         e.preventDefault();
+        if (!servicePermissions.isModify) {
+            showToast('You do not have permission to update services.', 'bi bi-shield-exclamation text-warning');
+            return;
+        }
         if (isSubmitting) return;
 
         $editAlert.addClass('d-none').text('');
@@ -1217,6 +1268,10 @@ $(function () {
     // Delete button click opens confirmation modal
     $(document).on('click', '.btn-delete-service', function (e) {
         e.stopPropagation();
+        if (!servicePermissions.isDelete) {
+            showToast('You do not have permission to delete services.', 'bi bi-shield-exclamation text-warning');
+            return;
+        }
         const serviceId = $(this).data('id');
         const service = allFetchedServices.find(s => s.id == serviceId);
         if (!service) return;
@@ -1236,6 +1291,10 @@ $(function () {
 
     // Confirm Delete action (Calls DELETE /api/Services/{id})
     $('#btnConfirmDelete').on('click', function () {
+        if (!servicePermissions.isDelete) {
+            showToast('You do not have permission to delete services.', 'bi bi-shield-exclamation text-warning');
+            return;
+        }
         if (!pendingDeleteServiceId) return;
 
         const deleteUrl = `${apiBaseUrl}/api/Services/${pendingDeleteServiceId}`;
@@ -1301,5 +1360,6 @@ $(function () {
     });
 
     // Initial Load from API
+    resolveServicePermissions();
     loadServices();
 });
