@@ -93,7 +93,12 @@
             currentViewItem: null,
             deleteTargetId: null,
             createFile: null,
-            editFile: null
+            editFile: null,
+            permissions: {
+                isInsert: false,
+                isModify: false,
+                isDelete: false
+            }
         };
 
         // DOM references
@@ -337,18 +342,22 @@
                                         title="View Details">
                                     <i class="bi bi-eye"></i>
                                 </button>
+                                ${state.permissions.isModify ? `
                                 <button type="button"
                                         class="btn-action-icon btn-action-edit btn-edit-product"
                                         data-id="${item.id}"
                                         title="Edit Product">
                                     <i class="bi bi-pencil-square"></i>
                                 </button>
+                                ` : ""}
+                                ${state.permissions.isDelete ? `
                                 <button type="button"
                                         class="btn-action-icon btn-action-delete btn-delete-product"
                                         data-id="${item.id}"
                                         title="Delete Product">
                                     <i class="bi bi-trash"></i>
                                 </button>
+                                ` : ""}
                             </div>
                         </td>
                     </tr>
@@ -688,6 +697,10 @@
 
         if (btnOpenCreateModal && createModalEl) {
             btnOpenCreateModal.addEventListener("click", function () {
+                if (!state.permissions.isInsert) {
+                    showToast("You do not have permission to create products.", true);
+                    return;
+                }
                 resetCreateForm();
                 window.bootstrap.Modal.getOrCreateInstance(createModalEl).show();
             });
@@ -740,6 +753,10 @@
         if (createFormEl) {
             createFormEl.addEventListener("submit", async function (e) {
                 e.preventDefault();
+                if (!state.permissions.isInsert) {
+                    showToast("You do not have permission to create products.", true);
+                    return;
+                }
                 hideFormAlert(createAlertEl);
 
                 const title = (createTitleEl.value || "").trim();
@@ -810,6 +827,10 @@
 
         // ---------- Edit Product Modal ----------
         function openEditModal(item) {
+            if (!state.permissions.isModify) {
+                showToast("You do not have permission to update products.", true);
+                return;
+            }
             if (!item || !editModalEl) return;
             hideFormAlert(editAlertEl);
             state.editFile = null;
@@ -868,6 +889,10 @@
         if (editFormEl) {
             editFormEl.addEventListener("submit", async function (e) {
                 e.preventDefault();
+                if (!state.permissions.isModify) {
+                    showToast("You do not have permission to update products.", true);
+                    return;
+                }
                 hideFormAlert(editAlertEl);
 
                 const id = parseInt(editIdEl.value, 10);
@@ -975,6 +1000,10 @@
 
         // ---------- Delete Product Modal ----------
         function openDeleteModal(item) {
+            if (!state.permissions.isDelete) {
+                showToast("You do not have permission to delete products.", true);
+                return;
+            }
             if (!item || !deleteModalEl) return;
             state.deleteTargetId = item.id;
 
@@ -991,6 +1020,10 @@
 
         if (btnConfirmDelete) {
             btnConfirmDelete.addEventListener("click", async function () {
+                if (!state.permissions.isDelete) {
+                    showToast("You do not have permission to delete products.", true);
+                    return;
+                }
                 if (!state.deleteTargetId) return;
 
                 btnConfirmDelete.disabled = true;
@@ -1036,7 +1069,36 @@
             });
         }
 
+        // ---------- Permissions ----------
+        function applyActionPermissions() {
+            if (window.ZamZamPermissions) {
+                window.ZamZamPermissions.toggleButtonVisibility("#btnOpenCreateProductModal", state.permissions.isInsert);
+                window.ZamZamPermissions.toggleButtonVisibility("#btnEditFromView", state.permissions.isModify);
+            }
+        }
+
+        function resolveProductPermissions() {
+            if (!window.ZamZamPermissions) return;
+            window.ZamZamPermissions.resolvePagePermissions({
+                controller: "Dashboard",
+                action: "Product",
+                apiBaseUrl: apiBaseUrl,
+                onChange: function (perms) {
+                    state.permissions = {
+                        isInsert: Boolean(perms && perms.isInsert),
+                        isModify: Boolean(perms && perms.isModify),
+                        isDelete: Boolean(perms && perms.isDelete)
+                    };
+                    applyActionPermissions();
+                    if (state.items.length > 0) {
+                        renderTableRows(state.items);
+                    }
+                }
+            });
+        }
+
         // Initial load
+        resolveProductPermissions();
         loadProducts();
     });
 })();

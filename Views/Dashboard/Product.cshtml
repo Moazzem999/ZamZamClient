@@ -490,7 +490,8 @@
             <p class="dashboard-subtitle">Manage apparel trims products, technical specifications, badges, and photo gallery.</p>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
-            <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 shadow-sm fw-semibold" id="btnOpenCreateProductModal" title="Add New Product">
+            <!-- Add Product Button (shown only when user has IsInsert permission) -->
+            <button type="button" class="btn btn-primary btn-sm align-items-center gap-2 px-3 py-2 rounded-3 shadow-sm fw-semibold d-none" id="btnOpenCreateProductModal" title="Add New Product">
                 <i class="bi bi-plus-lg"></i>
                 <span>Add Product</span>
             </button>

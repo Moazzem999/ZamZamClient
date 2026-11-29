@@ -145,6 +145,38 @@ $(function () {
     let hasPreviousPage = false;
     let hasNextPage = false;
     let isFetching = false;
+    let machineryPermissions = {
+        isInsert: false,
+        isModify: false,
+        isDelete: false
+    };
+
+    function applyActionPermissions() {
+        if (window.ZamZamPermissions) {
+            window.ZamZamPermissions.toggleButtonVisibility('#btnOpenCreateMachineryModal', machineryPermissions.isInsert);
+            window.ZamZamPermissions.toggleButtonVisibility('#btnEditFromView', machineryPermissions.isModify);
+        }
+    }
+
+    function resolveMachineryPermissions() {
+        if (!window.ZamZamPermissions) return;
+        window.ZamZamPermissions.resolvePagePermissions({
+            controller: 'Dashboard',
+            action: 'Machineries',
+            apiBaseUrl: apiBaseUrl,
+            onChange: function (perms) {
+                machineryPermissions = {
+                    isInsert: Boolean(perms && perms.isInsert),
+                    isModify: Boolean(perms && perms.isModify),
+                    isDelete: Boolean(perms && perms.isDelete)
+                };
+                applyActionPermissions();
+                if (allFetchedMachineries.length > 0) {
+                    renderMachineryTable(allFetchedMachineries);
+                }
+            }
+        });
+    }
 
     // 2. Helper Utilities
     function getAuthToken() {
@@ -370,18 +402,22 @@ $(function () {
                                     title="View Details">
                                 <i class="bi bi-eye"></i>
                             </button>
+                            ${machineryPermissions.isModify ? `
                             <button type="button" 
                                     class="btn-action-icon btn-action-edit btn-edit-machinery" 
                                     data-id="${m.id}" 
                                     title="Edit Machinery">
                                 <i class="bi bi-pencil-square"></i>
                             </button>
+                            ` : ''}
+                            ${machineryPermissions.isDelete ? `
                             <button type="button" 
                                     class="btn-action-icon btn-action-delete btn-delete-machinery" 
                                     data-id="${m.id}" 
                                     title="Delete Machinery">
                                 <i class="bi bi-trash"></i>
                             </button>
+                            ` : ''}
                         </div>
                     </td>
                 </tr>
@@ -705,6 +741,10 @@ $(function () {
 
     // 9. Create Machinery Handlers
     $btnOpenCreate.on('click', function () {
+        if (!machineryPermissions.isInsert) {
+            showToast('You do not have permission to create machineries.', false);
+            return;
+        }
         $createAlert.addClass('d-none').text('');
         $createForm[0].reset();
         $createMachineryCategoryId.val('0');
@@ -771,6 +811,10 @@ $(function () {
 
     $createForm.on('submit', function (e) {
         e.preventDefault();
+        if (!machineryPermissions.isInsert) {
+            showToast('You do not have permission to create machineries.', false);
+            return;
+        }
         $createAlert.addClass('d-none').text('');
 
         const title = $createTitle.val().trim();
@@ -846,6 +890,10 @@ $(function () {
 
     // 10. Edit Machinery Handlers
     function openEditModal(id) {
+        if (!machineryPermissions.isModify) {
+            showToast('You do not have permission to update machineries.', false);
+            return;
+        }
         const m = allFetchedMachineries.find(item => item.id == id);
         if (!m) return;
 
@@ -903,6 +951,10 @@ $(function () {
 
     $editForm.on('submit', function (e) {
         e.preventDefault();
+        if (!machineryPermissions.isModify) {
+            showToast('You do not have permission to update machineries.', false);
+            return;
+        }
         $editAlert.addClass('d-none').text('');
 
         const id = parseInt($editId.val());
@@ -1011,6 +1063,10 @@ $(function () {
 
     // 12. Delete Machinery Handlers
     $(document).on('click', '.btn-delete-machinery', function () {
+        if (!machineryPermissions.isDelete) {
+            showToast('You do not have permission to delete machineries.', false);
+            return;
+        }
         const id = $(this).data('id');
         const m = allFetchedMachineries.find(item => item.id == id);
         if (!m) return;
@@ -1026,6 +1082,10 @@ $(function () {
     });
 
     $btnConfirmDelete.on('click', function () {
+        if (!machineryPermissions.isDelete) {
+            showToast('You do not have permission to delete machineries.', false);
+            return;
+        }
         if (!pendingDeleteMachineryId) return;
 
         $btnConfirmDelete.prop('disabled', true);
@@ -1080,6 +1140,7 @@ $(function () {
     });
 
     // 13. Initialize on Page Load
+    resolveMachineryPermissions();
     loadMachineries();
 });
 

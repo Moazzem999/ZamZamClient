@@ -112,6 +112,38 @@ $(function () {
     let isFetching = false;
     let pendingDeleteCategoryId = null;
     let currentViewingCategory = null;
+    let categoryPermissions = {
+        isInsert: false,
+        isModify: false,
+        isDelete: false
+    };
+
+    function applyActionPermissions() {
+        if (window.ZamZamPermissions) {
+            window.ZamZamPermissions.toggleButtonVisibility('#btnOpenCreateCategoryModal', categoryPermissions.isInsert);
+            window.ZamZamPermissions.toggleButtonVisibility('#btnEditFromView', categoryPermissions.isModify);
+        }
+    }
+
+    function resolveCategoryPermissions() {
+        if (!window.ZamZamPermissions) return;
+        window.ZamZamPermissions.resolvePagePermissions({
+            controller: 'Dashboard',
+            action: 'MachineryCategory',
+            apiBaseUrl: apiBaseUrl,
+            onChange: function (perms) {
+                categoryPermissions = {
+                    isInsert: Boolean(perms && perms.isInsert),
+                    isModify: Boolean(perms && perms.isModify),
+                    isDelete: Boolean(perms && perms.isDelete)
+                };
+                applyActionPermissions();
+                if (allFetchedCategories.length > 0) {
+                    renderCategoriesTable(allFetchedCategories);
+                }
+            }
+        });
+    }
 
     // 2. Helper Utilities
     function getAuthToken() {
@@ -333,18 +365,22 @@ $(function () {
                                     title="View Details">
                                 <i class="bi bi-eye"></i>
                             </button>
+                            ${categoryPermissions.isModify ? `
                             <button type="button" 
                                     class="btn-action-icon btn-action-edit btn-edit-category" 
                                     data-id="${cat.id}" 
                                     title="Edit Category">
                                 <i class="bi bi-pencil-square"></i>
                             </button>
+                            ` : ''}
+                            ${categoryPermissions.isDelete ? `
                             <button type="button" 
                                     class="btn-action-icon btn-action-delete btn-delete-category" 
                                     data-id="${cat.id}" 
                                     title="Delete Category">
                                 <i class="bi bi-trash"></i>
                             </button>
+                            ` : ''}
                         </div>
                     </td>
                 </tr>
@@ -523,6 +559,10 @@ $(function () {
 
     // 8. Create Category
     $btnOpenCreate.on('click', function () {
+        if (!categoryPermissions.isInsert) {
+            showToast('You do not have permission to create machinery categories.', false);
+            return;
+        }
         $createAlert.addClass('d-none').text('');
         $createForm[0].reset();
         $createDisplayOrder.val('1');
@@ -533,6 +573,10 @@ $(function () {
 
     $createForm.on('submit', function (e) {
         e.preventDefault();
+        if (!categoryPermissions.isInsert) {
+            showToast('You do not have permission to create machinery categories.', false);
+            return;
+        }
         $createAlert.addClass('d-none').text('');
 
         const name = $createName.val().trim();
@@ -625,6 +669,10 @@ $(function () {
 
     // 10. Edit Category
     function openEditModal(id) {
+        if (!categoryPermissions.isModify) {
+            showToast('You do not have permission to update machinery categories.', false);
+            return;
+        }
         const cat = allFetchedCategories.find(c => c.id == id);
         if (!cat) return;
 
@@ -645,6 +693,10 @@ $(function () {
 
     $editForm.on('submit', function (e) {
         e.preventDefault();
+        if (!categoryPermissions.isModify) {
+            showToast('You do not have permission to update machinery categories.', false);
+            return;
+        }
         $editAlert.addClass('d-none').text('');
 
         const id = parseInt($editId.val());
@@ -714,6 +766,10 @@ $(function () {
 
     // 11. Delete Category
     $(document).on('click', '.btn-delete-category', function () {
+        if (!categoryPermissions.isDelete) {
+            showToast('You do not have permission to delete machinery categories.', false);
+            return;
+        }
         const id = $(this).data('id');
         const cat = allFetchedCategories.find(c => c.id == id);
         if (!cat) return;
@@ -728,6 +784,10 @@ $(function () {
     });
 
     $btnConfirmDelete.on('click', function () {
+        if (!categoryPermissions.isDelete) {
+            showToast('You do not have permission to delete machinery categories.', false);
+            return;
+        }
         if (!pendingDeleteCategoryId) return;
 
         $btnConfirmDelete.prop('disabled', true);
@@ -782,6 +842,7 @@ $(function () {
     });
 
     // 12. Initialize on Page Load
+    resolveCategoryPermissions();
     loadCategories();
 });
 
