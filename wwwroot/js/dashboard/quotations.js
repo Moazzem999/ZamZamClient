@@ -83,6 +83,11 @@ $(function () {
     let isFetching = false;
     let searchDebounceTimer = null;
     let categoryMap = {};
+    let quotationPermissions = {
+        isInsert: false,
+        isModify: false,
+        isDelete: false
+    };
 
     // 3. Helper Functions
     function escapeHtml(text) {
@@ -453,6 +458,7 @@ $(function () {
                                     aria-label="View Details">
                                 <i class="bi bi-eye"></i>
                             </button>
+                            ${quotationPermissions.isDelete ? `
                             <button type="button" 
                                     class="dash-action-btn btn-delete btn-delete-quote text-danger" 
                                     data-id="${id}" 
@@ -460,6 +466,7 @@ $(function () {
                                     aria-label="Delete Quotation">
                                 <i class="bi bi-trash3"></i>
                             </button>
+                            ` : ''}
                         </div>
                     </td>
                 </tr>
@@ -737,6 +744,10 @@ $(function () {
     });
 
     function confirmDeleteQuotation(id) {
+        if (!quotationPermissions.isDelete) {
+            showToast('You do not have permission to delete quotation requests.', 'bi bi-shield-exclamation text-warning');
+            return;
+        }
         const quote = currentQuotationsList.find(q => q.id === id) || {};
         const fullName = quote.fullName || `Quotation #${id}`;
         const company = quote.companyName || '—';
@@ -757,6 +768,10 @@ $(function () {
 
     // Confirm Delete Action
     $(document).on('click', '#btnConfirmDeleteQuotation', function () {
+        if (!quotationPermissions.isDelete) {
+            showToast('You do not have permission to delete quotation requests.', 'bi bi-shield-exclamation text-warning');
+            return;
+        }
         if (!pendingDeleteQuoteId) return;
 
         const id = pendingDeleteQuoteId;
@@ -826,7 +841,27 @@ $(function () {
         }
     });
 
+    function resolveQuotationPermissions() {
+        if (!window.ZamZamPermissions) return;
+        window.ZamZamPermissions.resolvePagePermissions({
+            controller: 'Dashboard',
+            action: 'Quotations',
+            apiBaseUrl: apiBaseUrl,
+            onChange: function (perms) {
+                quotationPermissions = {
+                    isInsert: Boolean(perms && perms.isInsert),
+                    isModify: Boolean(perms && perms.isModify),
+                    isDelete: Boolean(perms && perms.isDelete)
+                };
+                if (currentQuotationsList.length > 0) {
+                    renderQuotationsTable(currentQuotationsList);
+                }
+            }
+        });
+    }
+
     // 11. Initial Load
+    resolveQuotationPermissions();
     loadCategories();
     loadQuotations();
 });
