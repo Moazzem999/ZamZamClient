@@ -83,7 +83,12 @@
             items: [],
             totalCount: 0,
             totalPages: 1,
-            deleteTargetId: null
+            deleteTargetId: null,
+            permissions: {
+                isInsert: false,
+                isModify: false,
+                isDelete: false
+            }
         };
 
         // DOM references
@@ -286,12 +291,14 @@
                                         title="View Inquiry">
                                     <i class="bi bi-eye"></i>
                                 </button>
+                                ${state.permissions.isDelete ? `
                                 <button type="button"
                                         class="btn-action-icon btn-action-delete btn-delete-inquiry"
                                         data-id="${item.id}"
                                         title="Delete Inquiry">
                                     <i class="bi bi-trash"></i>
                                 </button>
+                                ` : ""}
                             </div>
                         </td>
                     </tr>
@@ -481,6 +488,10 @@
 
         // ---------- Delete Inquiry Modal ----------
         function openDeleteModal(item) {
+            if (!state.permissions.isDelete) {
+                showToast("You do not have permission to delete inquiries.", true);
+                return;
+            }
             if (!item || !deleteModalEl) return;
             state.deleteTargetId = item.id;
             const fullName = `${item.firstName || ""} ${item.lastName || ""}`.trim() || "Unknown Sender";
@@ -494,6 +505,10 @@
 
         if (btnConfirmDelete) {
             btnConfirmDelete.addEventListener("click", async function () {
+                if (!state.permissions.isDelete) {
+                    showToast("You do not have permission to delete inquiries.", true);
+                    return;
+                }
                 if (!state.deleteTargetId) return;
 
                 btnConfirmDelete.disabled = true;
@@ -537,7 +552,28 @@
             });
         }
 
+        // ---------- Permissions ----------
+        function resolveInquiryPermissions() {
+            if (!window.ZamZamPermissions) return;
+            window.ZamZamPermissions.resolvePagePermissions({
+                controller: "Dashboard",
+                action: "Inquiries",
+                apiBaseUrl: apiBaseUrl,
+                onChange: function (perms) {
+                    state.permissions = {
+                        isInsert: Boolean(perms && perms.isInsert),
+                        isModify: Boolean(perms && perms.isModify),
+                        isDelete: Boolean(perms && perms.isDelete)
+                    };
+                    if (state.items.length > 0) {
+                        renderTableRows(state.items);
+                    }
+                }
+            });
+        }
+
         // Initial load
+        resolveInquiryPermissions();
         loadInquiries();
     });
 })();
