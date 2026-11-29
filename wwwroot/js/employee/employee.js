@@ -359,6 +359,38 @@ $(function () {
     let currentEmployeesList = [];
     let isFetching = false;
     let searchDebounceTimer = null;
+    let employeePermissions = {
+        isInsert: false,
+        isModify: false,
+        isDelete: false
+    };
+
+    function applyActionPermissions() {
+        if (window.ZamZamPermissions) {
+            window.ZamZamPermissions.toggleButtonVisibility('#btnOpenCreateEmployee', employeePermissions.isInsert);
+            window.ZamZamPermissions.toggleButtonVisibility('#btnEmptyAddEmployee', employeePermissions.isInsert);
+        }
+    }
+
+    function resolveEmployeePermissions() {
+        if (!window.ZamZamPermissions) return;
+        window.ZamZamPermissions.resolvePagePermissions({
+            controller: 'Employee',
+            action: 'List',
+            apiBaseUrl: apiBaseUrl,
+            onChange: function (perms) {
+                employeePermissions = {
+                    isInsert: Boolean(perms && perms.isInsert),
+                    isModify: Boolean(perms && perms.isModify),
+                    isDelete: Boolean(perms && perms.isDelete)
+                };
+                applyActionPermissions();
+                if (currentEmployeesList.length > 0) {
+                    renderEmployeeTable(currentEmployeesList);
+                }
+            }
+        });
+    }
 
     // 3. Helper Functions
     function escapeHtml(text) {
@@ -672,12 +704,16 @@ $(function () {
                             <button type="button" class="dash-action-btn btn-view btn-view-employee" data-employee-id="${id}" title="View Employee Profile">
                                 <i class="bi bi-eye"></i>
                             </button>
+                            ${employeePermissions.isModify ? `
                             <button type="button" class="dash-action-btn btn-edit btn-edit-employee" data-employee-id="${id}" onclick="window.openEditEmployee('${id}'); if(window.event) window.event.stopPropagation();" title="Update Employee">
                                 <i class="bi bi-pencil-square" style="pointer-events: none;"></i>
                             </button>
+                            ` : ''}
+                            ${employeePermissions.isDelete ? `
                             <button type="button" class="dash-action-btn btn-delete btn-delete-employee text-danger" data-employee-id="${id}" onclick="window.confirmDeleteEmployee('${id}'); if(window.event) window.event.stopPropagation();" title="Delete Employee">
                                 <i class="bi bi-trash3" style="pointer-events: none;"></i>
                             </button>
+                            ` : ''}
                         </div>
                     </td>
                 </tr>
@@ -856,6 +892,10 @@ $(function () {
 
     // 9. Delete Confirmation & API Call
     window.confirmDeleteEmployee = function (employeeId) {
+        if (!employeePermissions.isDelete) {
+            showToast('You do not have permission to delete employees.', 'bi bi-shield-exclamation text-warning');
+            return;
+        }
         ensureModalsInDom();
         pendingDeleteEmployeeId = employeeId;
 
@@ -898,6 +938,10 @@ $(function () {
     };
 
     function executeDeleteEmployee(id) {
+        if (!employeePermissions.isDelete) {
+            showToast('You do not have permission to delete employees.', 'bi bi-shield-exclamation text-warning');
+            return;
+        }
         const token = getAuthToken();
         const headers = {
             'Accept': 'application/json'
@@ -1098,6 +1142,10 @@ $(function () {
 
     // 10. Open Edit Employee Modal
     window.openEditEmployee = function (employeeId) {
+        if (!employeePermissions.isModify) {
+            showToast('You do not have permission to update employees.', 'bi bi-shield-exclamation text-warning');
+            return;
+        }
         ensureModalsInDom();
 
         const emp = currentEmployeesList.find(e => String(e.id ?? e.Id ?? '') === String(employeeId)) || {};
@@ -1177,6 +1225,10 @@ $(function () {
 
     // Execute Update Employee (PUT multipart/form-data)
     function executeUpdateEmployee() {
+        if (!employeePermissions.isModify) {
+            showToast('You do not have permission to update employees.', 'bi bi-shield-exclamation text-warning');
+            return;
+        }
         const id = $('#editEmpId').val();
         const name = ($('#editEmpName').val() || '').trim();
         const fatherName = ($('#editEmpFatherName').val() || '').trim();
@@ -1387,5 +1439,6 @@ $(function () {
     });
 
     // 12. Initial API Call
+    resolveEmployeePermissions();
     fetchEmployees(1);
 });
