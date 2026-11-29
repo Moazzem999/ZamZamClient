@@ -24,6 +24,34 @@ $(function () {
     const $submitBtn = $('#btnSubmitEmployee');
     const $submitBtnText = $('#btnSubmitText');
     const $alertBox = $('#createAlertBox');
+    let createPermissions = {
+        isInsert: false,
+        isModify: false,
+        isDelete: false
+    };
+
+    function applyCreateButtonPermission() {
+        if (window.ZamZamPermissions) {
+            window.ZamZamPermissions.toggleButtonVisibility('#btnSubmitEmployee', createPermissions.isInsert);
+        }
+    }
+
+    function resolveCreatePermissions() {
+        if (!window.ZamZamPermissions) return;
+        window.ZamZamPermissions.resolvePagePermissions({
+            controller: 'Employee',
+            action: 'Create',
+            apiBaseUrl: apiBaseUrl,
+            onChange: function (perms) {
+                createPermissions = {
+                    isInsert: Boolean(perms && perms.isInsert),
+                    isModify: Boolean(perms && perms.isModify),
+                    isDelete: Boolean(perms && perms.isDelete)
+                };
+                applyCreateButtonPermission();
+            }
+        });
+    }
 
     // Input fields
     const $name = $('#empName');
@@ -281,6 +309,10 @@ $(function () {
     // 6. Form Submission & API Integration
     $form.on('submit', function (e) {
         e.preventDefault();
+        if (!createPermissions.isInsert) {
+            showAlert('danger', 'Permission Denied', 'You do not have permission to create employees.');
+            return;
+        }
         hideAlert();
 
         // Basic Client-side Validation
@@ -480,4 +512,6 @@ $(function () {
         $sameAsPresentCheck.prop('checked', false);
         $permanentAddress.prop('readonly', false).removeClass('bg-light');
     });
+
+    resolveCreatePermissions();
 });
