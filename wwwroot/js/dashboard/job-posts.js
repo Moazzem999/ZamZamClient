@@ -60,6 +60,24 @@
         });
     }
 
+    function showToast(message, isError = false) {
+        const toastEl = document.getElementById("dashToast");
+        const msgEl = document.getElementById("dashToastMessage");
+        if (!toastEl || !msgEl) return;
+
+        msgEl.textContent = message || (isError ? "Operation failed." : "Operation completed.");
+        const iconEl = toastEl.querySelector(".dash-toast-icon");
+        if (iconEl) {
+            iconEl.className = isError
+                ? "bi bi-exclamation-triangle-fill text-danger fs-5 dash-toast-icon"
+                : "bi bi-check-circle-fill text-success fs-5 dash-toast-icon";
+        }
+
+        if (window.bootstrap && window.bootstrap.Toast) {
+            window.bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3500 }).show();
+        }
+    }
+
     // ---------- Init ----------
     document.addEventListener("DOMContentLoaded", function () {
         const container = document.getElementById("jobPostPageContainer");
@@ -73,7 +91,13 @@
             searchTerm: "",
             items: [],
             totalCount: 0,
-            totalPages: 1
+            totalPages: 1,
+            createFile: null,
+            permissions: {
+                isInsert: false,
+                isModify: false,
+                isDelete: false
+            }
         };
 
         // DOM references
@@ -112,6 +136,35 @@
         const viewOverviewEl = document.getElementById("viewJobOverview");
         const viewResponsibilitiesEl = document.getElementById("viewJobResponsibilities");
         const viewQualificationsEl = document.getElementById("viewJobQualifications");
+
+        // Create Modal elements
+        const btnOpenCreateModal = document.getElementById("btnOpenCreateJobPostModal");
+        const createModalEl = document.getElementById("createJobPostModal");
+        const createFormEl = document.getElementById("createJobPostForm");
+        const createAlertEl = document.getElementById("createJobPostAlert");
+        const createJobTitleEl = document.getElementById("createJobTitle");
+        const createDepartmentIdEl = document.getElementById("createDepartmentId");
+        const createEmploymentTypeIdEl = document.getElementById("createEmploymentTypeId");
+        const createExperienceEl = document.getElementById("createExperience");
+        const createSalaryEl = document.getElementById("createSalary");
+        const createJobLocationEl = document.getElementById("createJobLocation");
+        const createDeadlineEl = document.getElementById("createApplicationDeadline");
+        const createRoleOverviewEl = document.getElementById("createRoleOverview");
+
+        const createPosterInputEl = document.getElementById("createPosterInput");
+        const createPosterDropzoneEl = document.getElementById("createPosterDropzone");
+        const createPosterPlaceholderEl = document.getElementById("createPosterPlaceholder");
+        const createPosterPreviewBoxEl = document.getElementById("createPosterPreviewBox");
+        const createPosterPreviewImgEl = document.getElementById("createPosterPreviewImg");
+        const btnChangeCreatePoster = document.getElementById("btnChangeCreatePoster");
+        const btnRemoveCreatePoster = document.getElementById("btnRemoveCreatePoster");
+
+        const createResponsibilitiesListEl = document.getElementById("createResponsibilitiesList");
+        const btnAddResponsibility = document.getElementById("btnAddResponsibility");
+        const createQualificationsListEl = document.getElementById("createQualificationsList");
+        const btnAddQualification = document.getElementById("btnAddQualification");
+        const btnSubmitCreate = document.getElementById("btnSubmitCreateJobPost");
+        const btnSubmitCreateText = document.getElementById("btnSubmitCreateJobPostText");
 
         // ---------- API Helper ----------
         async function apiFetch(url, options = {}) {
@@ -491,7 +544,310 @@
             });
         }
 
+        // ---------- Create Modal Helpers & Events ----------
+        function showFormAlert(el, message) {
+            if (!el) return;
+            el.textContent = message || "Please check your inputs.";
+            el.classList.remove("d-none");
+        }
+
+        function hideFormAlert(el) {
+            if (!el) return;
+            el.textContent = "";
+            el.classList.add("d-none");
+        }
+
+        function addDynamicRow(containerEl, placeholderText, value = "", order = null) {
+            if (!containerEl) return;
+            const nextOrder = order !== null ? order : (containerEl.querySelectorAll(".dynamic-item-row").length + 1);
+            const row = document.createElement("div");
+            row.className = "dynamic-item-row";
+            row.innerHTML = `
+                <input type="number" class="form-control form-control-sm item-order-input" style="width: 72px;" min="1" value="${nextOrder}" title="Display Order" />
+                <input type="text" class="form-control form-control-sm item-desc-input" placeholder="${escapeHtml(placeholderText)}" value="${escapeHtml(value)}" />
+                <button type="button" class="btn btn-outline-danger btn-sm px-2 btn-remove-dynamic-row" title="Remove">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            `;
+            containerEl.appendChild(row);
+        }
+
+        function collectDynamicItems(containerEl) {
+            if (!containerEl) return [];
+            const rows = containerEl.querySelectorAll(".dynamic-item-row");
+            const list = [];
+            rows.forEach((row, idx) => {
+                const descEl = row.querySelector(".item-desc-input");
+                const orderEl = row.querySelector(".item-order-input");
+                const desc = descEl ? descEl.value.trim() : "";
+                const order = orderEl ? parseInt(orderEl.value, 10) : (idx + 1);
+                if (desc) {
+                    list.push({
+                        id: 0,
+                        description: desc,
+                        displayOrder: Number.isFinite(order) && order > 0 ? order : (idx + 1)
+                    });
+                }
+            });
+            return list;
+        }
+
+        function setupDynamicListEvents(containerEl) {
+            if (!containerEl) return;
+            containerEl.addEventListener("click", function (e) {
+                const removeBtn = e.target.closest(".btn-remove-dynamic-row");
+                if (!removeBtn) return;
+                const row = removeBtn.closest(".dynamic-item-row");
+                if (row && containerEl.querySelectorAll(".dynamic-item-row").length > 1) {
+                    row.remove();
+                } else if (row) {
+                    const descEl = row.querySelector(".item-desc-input");
+                    if (descEl) descEl.value = "";
+                }
+            });
+        }
+
+        setupDynamicListEvents(createResponsibilitiesListEl);
+        setupDynamicListEvents(createQualificationsListEl);
+
+        if (btnAddResponsibility) {
+            btnAddResponsibility.addEventListener("click", function () {
+                addDynamicRow(createResponsibilitiesListEl, "Enter responsibility...");
+            });
+        }
+
+        if (btnAddQualification) {
+            btnAddQualification.addEventListener("click", function () {
+                addDynamicRow(createQualificationsListEl, "Enter qualification...");
+            });
+        }
+
+        function clearCreatePoster() {
+            state.createFile = null;
+            if (createPosterInputEl) createPosterInputEl.value = "";
+            if (createPosterPreviewImgEl) createPosterPreviewImgEl.src = "";
+            if (createPosterPreviewBoxEl) createPosterPreviewBoxEl.classList.add("d-none");
+            if (createPosterPlaceholderEl) createPosterPlaceholderEl.classList.remove("d-none");
+        }
+
+        function setCreatePosterFile(file) {
+            if (!file) return;
+            if (!file.type || !file.type.startsWith("image/")) {
+                showFormAlert(createAlertEl, "Please select a valid image file for the poster.");
+                return;
+            }
+            hideFormAlert(createAlertEl);
+            state.createFile = file;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                if (createPosterPreviewImgEl) createPosterPreviewImgEl.src = ev.target.result;
+                if (createPosterPlaceholderEl) createPosterPlaceholderEl.classList.add("d-none");
+                if (createPosterPreviewBoxEl) createPosterPreviewBoxEl.classList.remove("d-none");
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetCreateForm() {
+            hideFormAlert(createAlertEl);
+            if (createFormEl) createFormEl.reset();
+            if (createDepartmentIdEl) createDepartmentIdEl.value = "1";
+            if (createEmploymentTypeIdEl) createEmploymentTypeIdEl.value = "1";
+            clearCreatePoster();
+            if (createResponsibilitiesListEl) {
+                createResponsibilitiesListEl.innerHTML = "";
+                addDynamicRow(createResponsibilitiesListEl, "Enter responsibility...", "", 1);
+            }
+            if (createQualificationsListEl) {
+                createQualificationsListEl.innerHTML = "";
+                addDynamicRow(createQualificationsListEl, "Enter qualification...", "", 1);
+            }
+        }
+
+        if (btnOpenCreateModal && createModalEl) {
+            btnOpenCreateModal.addEventListener("click", function () {
+                if (!state.permissions.isInsert) {
+                    showToast("You do not have permission to create job posts.", true);
+                    return;
+                }
+                resetCreateForm();
+                window.bootstrap.Modal.getOrCreateInstance(createModalEl).show();
+            });
+        }
+
+        if (createPosterDropzoneEl && createPosterInputEl) {
+            createPosterDropzoneEl.addEventListener("click", function (e) {
+                if (e.target.closest("#btnChangeCreatePoster") || e.target.closest("#btnRemoveCreatePoster")) return;
+                createPosterInputEl.click();
+            });
+
+            createPosterDropzoneEl.addEventListener("dragover", function (e) {
+                e.preventDefault();
+                createPosterDropzoneEl.classList.add("border-primary");
+            });
+
+            createPosterDropzoneEl.addEventListener("dragleave", function () {
+                createPosterDropzoneEl.classList.remove("border-primary");
+            });
+
+            createPosterDropzoneEl.addEventListener("drop", function (e) {
+                e.preventDefault();
+                createPosterDropzoneEl.classList.remove("border-primary");
+                const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                if (file) setCreatePosterFile(file);
+            });
+        }
+
+        if (createPosterInputEl) {
+            createPosterInputEl.addEventListener("change", function () {
+                const file = createPosterInputEl.files && createPosterInputEl.files[0];
+                if (file) setCreatePosterFile(file);
+            });
+        }
+
+        if (btnChangeCreatePoster && createPosterInputEl) {
+            btnChangeCreatePoster.addEventListener("click", function (e) {
+                e.stopPropagation();
+                createPosterInputEl.click();
+            });
+        }
+
+        if (btnRemoveCreatePoster) {
+            btnRemoveCreatePoster.addEventListener("click", function (e) {
+                e.stopPropagation();
+                clearCreatePoster();
+            });
+        }
+
+        if (createFormEl) {
+            createFormEl.addEventListener("submit", async function (e) {
+                e.preventDefault();
+                if (!state.permissions.isInsert) {
+                    showToast("You do not have permission to create job posts.", true);
+                    return;
+                }
+                hideFormAlert(createAlertEl);
+
+                const jobTitle = (createJobTitleEl.value || "").trim();
+                const departmentId = parseInt(createDepartmentIdEl.value, 10);
+                const employmentTypeId = parseInt(createEmploymentTypeIdEl.value, 10);
+                const experience = (createExperienceEl.value || "").trim();
+                const salary = (createSalaryEl.value || "").trim();
+                const jobLocation = (createJobLocationEl.value || "").trim();
+                const deadlineRaw = (createDeadlineEl.value || "").trim();
+                const roleOverview = (createRoleOverviewEl.value || "").trim();
+                const responsibilities = collectDynamicItems(createResponsibilitiesListEl);
+                const qualifications = collectDynamicItems(createQualificationsListEl);
+
+                if (!jobTitle) {
+                    showFormAlert(createAlertEl, "Job Title is required.");
+                    return;
+                }
+                if (!Number.isFinite(departmentId) || departmentId <= 0) {
+                    showFormAlert(createAlertEl, "Valid Department ID is required.");
+                    return;
+                }
+                if (!Number.isFinite(employmentTypeId) || employmentTypeId <= 0) {
+                    showFormAlert(createAlertEl, "Employment Type is required.");
+                    return;
+                }
+                if (!experience) {
+                    showFormAlert(createAlertEl, "Experience is required.");
+                    return;
+                }
+                if (!salary) {
+                    showFormAlert(createAlertEl, "Salary is required.");
+                    return;
+                }
+                if (!jobLocation) {
+                    showFormAlert(createAlertEl, "Job Location is required.");
+                    return;
+                }
+                if (!deadlineRaw) {
+                    showFormAlert(createAlertEl, "Application Deadline is required.");
+                    return;
+                }
+                const deadlineDate = new Date(deadlineRaw);
+                if (isNaN(deadlineDate.getTime())) {
+                    showFormAlert(createAlertEl, "Please enter a valid Application Deadline.");
+                    return;
+                }
+                if (!roleOverview) {
+                    showFormAlert(createAlertEl, "Role Overview is required.");
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append("Id", "0");
+                formData.append("JobTitle", jobTitle);
+                formData.append("DepartmentId", String(departmentId));
+                formData.append("EmploymentTypeId", String(employmentTypeId));
+                formData.append("Experience", experience);
+                formData.append("Salary", salary);
+                formData.append("JobLocation", jobLocation);
+                formData.append("ApplicationDeadline", deadlineDate.toISOString());
+                formData.append("RoleOverview", roleOverview);
+
+                if (state.createFile) {
+                    formData.append("Poster", state.createFile);
+                }
+
+                responsibilities.forEach(item => {
+                    formData.append("JobResponsibilities", JSON.stringify(item));
+                });
+                formData.append("JobResponsibilitiesJson", JSON.stringify(responsibilities));
+
+                qualifications.forEach(item => {
+                    formData.append("JobQualifications", JSON.stringify(item));
+                });
+                formData.append("JobQualificationsJson", JSON.stringify(qualifications));
+
+                btnSubmitCreate.disabled = true;
+                if (btnSubmitCreateText) btnSubmitCreateText.textContent = "Saving...";
+
+                try {
+                    const res = await apiFetch(`${apiBaseUrl}/api/JobPosts`, {
+                        method: "POST",
+                        body: formData
+                    });
+                    window.bootstrap.Modal.getOrCreateInstance(createModalEl).hide();
+                    showToast((res && res.message) || "Job post created successfully.");
+                    state.pageNumber = 1;
+                    loadJobPosts();
+                } catch (err) {
+                    showFormAlert(createAlertEl, err.message || "Failed to create job post.");
+                } finally {
+                    btnSubmitCreate.disabled = false;
+                    if (btnSubmitCreateText) btnSubmitCreateText.textContent = "Save Job Post";
+                }
+            });
+        }
+
+        // ---------- Permissions ----------
+        function applyActionPermissions() {
+            if (window.ZamZamPermissions) {
+                window.ZamZamPermissions.toggleButtonVisibility("#btnOpenCreateJobPostModal", state.permissions.isInsert);
+            }
+        }
+
+        function resolveJobPostPermissions() {
+            if (!window.ZamZamPermissions) return;
+            window.ZamZamPermissions.resolvePagePermissions({
+                controller: "Dashboard",
+                action: "JobPosts",
+                apiBaseUrl: apiBaseUrl,
+                onChange: function (perms) {
+                    state.permissions = {
+                        isInsert: Boolean(perms && perms.isInsert),
+                        isModify: Boolean(perms && perms.isModify),
+                        isDelete: Boolean(perms && perms.isDelete)
+                    };
+                    applyActionPermissions();
+                }
+            });
+        }
+
         // Initial load
+        resolveJobPostPermissions();
         toggleClearButton();
         loadJobPosts();
     });

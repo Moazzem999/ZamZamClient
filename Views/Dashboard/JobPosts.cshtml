@@ -375,6 +375,42 @@
     .jobpost-detail-list li:last-child {
         margin-bottom: 0;
     }
+
+    /* Poster Upload Dropzone */
+    .jobpost-dropzone {
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        padding: 1.25rem;
+        text-align: center;
+        cursor: pointer;
+        background-color: #f8fafc;
+        transition: all 0.2s ease;
+    }
+
+    .jobpost-dropzone:hover,
+    .jobpost-dropzone.border-primary {
+        border-color: #3b82f6;
+        background-color: #eff6ff;
+    }
+
+    .jobpost-dropzone-preview {
+        max-height: 180px;
+        max-width: 100%;
+        object-fit: contain;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .dynamic-item-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .dynamic-item-row:last-child {
+        margin-bottom: 0;
+    }
 </style>
 
 <!-- Page Root Container -->
@@ -396,6 +432,11 @@
             <p class="dashboard-subtitle">Browse and inspect all published career opportunities and job postings.</p>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
+            <!-- Add Job Post Button (shown only when user has IsInsert permission) -->
+            <button type="button" class="btn btn-primary btn-sm align-items-center gap-2 px-3 py-2 rounded-3 shadow-sm fw-semibold d-none" id="btnOpenCreateJobPostModal" title="Add New Job Post">
+                <i class="bi bi-plus-lg"></i>
+                <span>Add Job Post</span>
+            </button>
             <button type="button" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 shadow-sm" id="btnRefreshJobPosts" title="Reload job posts">
                 <i class="bi bi-arrow-clockwise"></i>
                 <span class="fw-semibold">Refresh</span>
@@ -602,6 +643,135 @@
                     Close
                 </button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Job Post Modal -->
+<div class="modal fade" id="createJobPostModal" tabindex="-1" aria-labelledby="createJobPostModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header border-bottom px-4 py-3 bg-light d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-primary text-white p-2 rounded-3 fs-6">
+                        <i class="bi bi-plus-lg"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark m-0" id="createJobPostModalTitle">Add New Job Post</h5>
+                        <small class="text-muted">Publish a new career opportunity with responsibilities and qualifications</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form id="createJobPostForm" novalidate enctype="multipart/form-data">
+                <div class="modal-body p-4" style="max-height: calc(100vh - 210px); overflow-y: auto;">
+                    <div class="alert alert-danger py-2 px-3 small rounded-3 d-none mb-3" id="createJobPostAlert" role="alert"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label for="createJobTitle" class="form-label fw-semibold small text-dark">Job Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="createJobTitle" placeholder="e.g. Manager, Marketing & Sales" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="createDepartmentId" class="form-label fw-semibold small text-dark">Department ID <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control rounded-3" id="createDepartmentId" min="1" value="1" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="createEmploymentTypeId" class="form-label fw-semibold small text-dark">Employment Type <span class="text-danger">*</span></label>
+                            <select class="form-select rounded-3" id="createEmploymentTypeId" required>
+                                <option value="1" selected>Full-Time (1)</option>
+                                <option value="2">Part-Time (2)</option>
+                                <option value="3">Contract (3)</option>
+                                <option value="4">Internship (4)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="createExperience" class="form-label fw-semibold small text-dark">Experience <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="createExperience" placeholder="e.g. 8 - 10 Years" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="createSalary" class="form-label fw-semibold small text-dark">Salary <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="createSalary" placeholder="e.g. Negotiable" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="createJobLocation" class="form-label fw-semibold small text-dark">Job Location <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="createJobLocation" placeholder="e.g. Dhaka (Factory / Field Based)" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="createApplicationDeadline" class="form-label fw-semibold small text-dark">Application Deadline <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control rounded-3" id="createApplicationDeadline" required />
+                        </div>
+
+                        <div class="col-md-12">
+                            <label for="createRoleOverview" class="form-label fw-semibold small text-dark">Role Overview <span class="text-danger">*</span></label>
+                            <textarea class="form-control rounded-3" id="createRoleOverview" rows="3" placeholder="Describe the role overview..." required></textarea>
+                        </div>
+
+                        <!-- Poster Upload -->
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold small text-dark">Job Poster Image</label>
+                            <input type="file" id="createPosterInput" class="d-none" accept="image/*" />
+                            <div class="jobpost-dropzone" id="createPosterDropzone">
+                                <div id="createPosterPlaceholder">
+                                    <i class="bi bi-cloud-arrow-up fs-2 text-primary mb-1 d-block"></i>
+                                    <div class="fw-semibold text-dark small">Click or drag &amp; drop poster image here</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;">Supports JPG, PNG, WEBP</div>
+                                </div>
+                                <div id="createPosterPreviewBox" class="d-none">
+                                    <img id="createPosterPreviewImg" src="" alt="Poster Preview" class="jobpost-dropzone-preview mb-2" />
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <button type="button" class="btn btn-outline-primary btn-sm rounded-3" id="btnChangeCreatePoster">
+                                            <i class="bi bi-arrow-repeat me-1"></i> Change
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-3" id="btnRemoveCreatePoster">
+                                            <i class="bi bi-trash me-1"></i> Remove
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Job Responsibilities -->
+                        <div class="col-md-12">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <label class="form-label fw-semibold small text-dark mb-0">Job Responsibilities</label>
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-3 py-1 px-2" id="btnAddResponsibility">
+                                    <i class="bi bi-plus-lg me-1"></i>Add Item
+                                </button>
+                            </div>
+                            <div id="createResponsibilitiesList" class="border rounded-3 p-2 bg-light"></div>
+                        </div>
+
+                        <!-- Job Qualifications -->
+                        <div class="col-md-12">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <label class="form-label fw-semibold small text-dark mb-0">Job Qualifications</label>
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-3 py-1 px-2" id="btnAddQualification">
+                                    <i class="bi bi-plus-lg me-1"></i>Add Item
+                                </button>
+                            </div>
+                            <div id="createQualificationsList" class="border rounded-3 p-2 bg-light"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top px-4 py-3 bg-light d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-outline-secondary px-4 py-2 rounded-3 fw-semibold" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold d-inline-flex align-items-center gap-2" id="btnSubmitCreateJobPost">
+                        <i class="bi bi-check-lg"></i>
+                        <span id="btnSubmitCreateJobPostText">Save Job Post</span>
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
