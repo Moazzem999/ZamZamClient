@@ -359,9 +359,9 @@
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="jobApplicationForm" novalidate>
-                <input type="hidden" id="applyJobId" name="JobId" />
-                <input type="hidden" id="applyJobTitleInput" name="JobTitle" />
+            <form id="jobApplicationForm" enctype="multipart/form-data" novalidate>
+                <input type="hidden" id="applyJobId" name="JobPostId" />
+                <input type="hidden" id="applyJobTitleInput" />
 
                 <div class="modal-body p-4 bg-light">
                     <div id="applyFormAlert" class="alert d-none rounded-3 mb-3 py-2 px-3 small shadow-sm" role="alert"></div>
@@ -385,11 +385,11 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold">Phone / WhatsApp Number <span class="text-danger">*</span></label>
-                            <input type="text" id="applicantPhone" name="Phone" class="form-control rounded-3" placeholder="+880 1XXXXXXXXX" required />
+                            <input type="text" id="applicantPhone" name="PhoneNumber" class="form-control rounded-3" placeholder="+880 1XXXXXXXXX" required />
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold">Years of Experience <span class="text-danger">*</span></label>
-                            <input type="text" id="applicantExperience" name="Experience" class="form-control rounded-3" placeholder="e.g. 6 Years" required />
+                            <input type="text" id="applicantExperience" name="YearsOfExperience" class="form-control rounded-3" placeholder="e.g. 6 Years" required />
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold">Expected Salary (BDT)</label>
@@ -397,11 +397,11 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold">Portfolio / LinkedIn URL</label>
-                            <input type="url" id="applicantLinkedIn" name="LinkedInUrl" class="form-control rounded-3" placeholder="https://linkedin.com/in/username" />
+                            <input type="url" id="applicantLinkedIn" name="PortfolioLinkedInUrl" class="form-control rounded-3" placeholder="https://linkedin.com/in/username" />
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-bold">Upload CV / Resume (PDF, DOC, DOCX) <span class="text-danger">*</span></label>
-                            <input type="file" id="applicantCv" name="CvFile" class="form-control rounded-3" accept=".pdf,.doc,.docx" required />
+                            <input type="file" id="applicantCv" name="Resume" class="form-control rounded-3" accept=".pdf,.doc,.docx" required />
                         </div>
                     </div>
                 </div>
@@ -429,6 +429,7 @@
             }
 
             const GET_JOB_POSTS_API_URL = `${apiBaseUrl}/api/JobPosts/GetAllForDisplay`;
+            const APPLY_JOB_API_URL = `${apiBaseUrl}/api/JobApplicants`;
             const FALLBACK_POSTER_URL = "/images/careers/sample-hiring-poster.jpg";
 
             let availableJobs = [];
@@ -709,10 +710,11 @@
                 setTimeout(() => openApplyModal(activeJob), 200);
             });
 
-            document.getElementById("jobApplicationForm").addEventListener("submit", function (e) {
+            document.getElementById("jobApplicationForm").addEventListener("submit", async function (e) {
                 e.preventDefault();
                 const form = this;
                 const alertEl = document.getElementById("applyFormAlert");
+                const submitBtn = document.getElementById("btnSubmitJobApplication");
 
                 if (!form.checkValidity()) {
                     form.classList.add("was-validated");
@@ -721,14 +723,62 @@
                     return;
                 }
 
-                // TODO: Integrate with Career Application API endpoint
-                const applicantName = document.getElementById("applicantName").value.trim();
+                const jobPostId = document.getElementById("applyJobId").value;
                 const jobTitle = document.getElementById("applyJobTitleInput").value;
+                const applicantName = document.getElementById("applicantName").value.trim();
+                const cvInput = document.getElementById("applicantCv");
 
-                alertEl.className = "alert alert-success rounded-3 mb-3 py-2 px-3 small shadow-sm";
-                alertEl.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Thank you, <strong>${escapeHtml(applicantName)}</strong>! Your application for <strong>${escapeHtml(jobTitle)}</strong> has been received.`;
-                form.reset();
-                form.classList.remove("was-validated");
+                const formData = new FormData();
+                formData.append("JobPostId", jobPostId);
+                formData.append("FullName", applicantName);
+                formData.append("Email", document.getElementById("applicantEmail").value.trim());
+                formData.append("PhoneNumber", document.getElementById("applicantPhone").value.trim());
+                formData.append("YearsOfExperience", document.getElementById("applicantExperience").value.trim());
+                formData.append("ExpectedSalary", document.getElementById("applicantExpectedSalary").value.trim());
+                formData.append("PortfolioLinkedInUrl", document.getElementById("applicantLinkedIn").value.trim());
+                if (cvInput.files && cvInput.files[0]) {
+                    formData.append("Resume", cvInput.files[0]);
+                }
+
+                const originalBtnHtml = submitBtn.innerHTML;
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Submitting...';
+                alertEl.className = "alert d-none rounded-3 mb-3 py-2 px-3 small shadow-sm";
+
+                try {
+                    const response = await fetch(APPLY_JOB_API_URL, {
+                        method: "POST",
+                        headers: { "Accept": "*/*" },
+                        body: formData
+                    });
+
+                    const result = await response.json().catch(() => null);
+
+                    if (!response.ok || (result && result.succeeded === false)) {
+                        let errorMessage = (result && (result.message || result.title)) || `Submission failed (status ${response.status}).`;
+                        if (result && result.errors && typeof result.errors === "object") {
+                            const firstErrors = Object.values(result.errors).flat().filter(Boolean);
+                            if (firstErrors.length > 0) {
+                                errorMessage = firstErrors.join(" ");
+                            }
+                        }
+                        throw new Error(errorMessage);
+                    }
+
+                    alertEl.className = "alert alert-success rounded-3 mb-3 py-2 px-3 small shadow-sm";
+                    alertEl.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> ${(result && result.message) ? escapeHtml(result.message) : `Thank you, <strong>${escapeHtml(applicantName)}</strong>! Your application for <strong>${escapeHtml(jobTitle)}</strong> has been received.`}`;
+                    form.reset();
+                    form.classList.remove("was-validated");
+                    document.getElementById("applyJobId").value = jobPostId;
+                    document.getElementById("applyJobTitleInput").value = jobTitle;
+                } catch (err) {
+                    console.error("Error submitting job application:", err);
+                    alertEl.className = "alert alert-danger rounded-3 mb-3 py-2 px-3 small shadow-sm";
+                    alertEl.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i> ${escapeHtml(err.message || "Unable to submit application. Please try again.")}`;
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHtml;
+                }
             });
 
             searchInput.addEventListener("input", renderJobs);
