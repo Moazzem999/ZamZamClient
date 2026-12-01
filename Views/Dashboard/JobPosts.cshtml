@@ -675,17 +675,16 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label for="createDepartmentId" class="form-label fw-semibold small text-dark">Department ID <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control rounded-3" id="createDepartmentId" min="1" value="1" required />
+                            <label for="createDepartmentId" class="form-label fw-semibold small text-dark">Department <span class="text-danger">*</span></label>
+                            <select class="form-select rounded-3" id="createDepartmentId" required>
+                                <option value="">Select Department</option>
+                            </select>
                         </div>
 
                         <div class="col-md-6">
                             <label for="createEmploymentTypeId" class="form-label fw-semibold small text-dark">Employment Type <span class="text-danger">*</span></label>
                             <select class="form-select rounded-3" id="createEmploymentTypeId" required>
-                                <option value="1" selected>Full-Time (1)</option>
-                                <option value="2">Part-Time (2)</option>
-                                <option value="3">Contract (3)</option>
-                                <option value="4">Internship (4)</option>
+                                <option value="">Select Employment Type</option>
                             </select>
                         </div>
 

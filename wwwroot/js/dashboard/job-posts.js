@@ -650,8 +650,8 @@
         function resetCreateForm() {
             hideFormAlert(createAlertEl);
             if (createFormEl) createFormEl.reset();
-            if (createDepartmentIdEl) createDepartmentIdEl.value = "1";
-            if (createEmploymentTypeIdEl) createEmploymentTypeIdEl.value = "1";
+            if (createDepartmentIdEl) createDepartmentIdEl.value = "";
+            if (createEmploymentTypeIdEl) createEmploymentTypeIdEl.value = "";
             clearCreatePoster();
             if (createResponsibilitiesListEl) {
                 createResponsibilitiesListEl.innerHTML = "";
@@ -661,6 +661,26 @@
                 createQualificationsListEl.innerHTML = "";
                 addDynamicRow(createQualificationsListEl, "Enter qualification...", "", 1);
             }
+        }
+
+        async function loadDropdownOptions(endpoint, selectEl, placeholder) {
+            if (!selectEl) return;
+            selectEl.innerHTML = `<option value="">Loading...</option>`;
+            try {
+                const res = await apiFetch(`${apiBaseUrl}${endpoint}`);
+                const items = Array.isArray(res && res.data) ? res.data : [];
+                let html = `<option value="">${escapeHtml(placeholder)}</option>`;
+                html += items.map(item => `<option value="${item.id}">${escapeHtml(item.name || "")}</option>`).join("");
+                selectEl.innerHTML = html;
+            } catch (err) {
+                selectEl.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>`;
+                showToast(err.message || `Failed to load ${placeholder.toLowerCase()}.`, true);
+            }
+        }
+
+        function loadCreateDropdowns() {
+            loadDropdownOptions("/api/Dropdown/GetAllDepartment", createDepartmentIdEl, "Select Department");
+            loadDropdownOptions("/api/Dropdown/GetAllEmploymentType", createEmploymentTypeIdEl, "Select Employment Type");
         }
 
         if (btnOpenCreateModal && createModalEl) {
@@ -743,11 +763,11 @@
                     return;
                 }
                 if (!Number.isFinite(departmentId) || departmentId <= 0) {
-                    showFormAlert(createAlertEl, "Valid Department ID is required.");
+                    showFormAlert(createAlertEl, "Please select a Department.");
                     return;
                 }
                 if (!Number.isFinite(employmentTypeId) || employmentTypeId <= 0) {
-                    showFormAlert(createAlertEl, "Employment Type is required.");
+                    showFormAlert(createAlertEl, "Please select an Employment Type.");
                     return;
                 }
                 if (!experience) {
@@ -848,6 +868,7 @@
 
         // Initial load
         resolveJobPostPermissions();
+        loadCreateDropdowns();
         toggleClearButton();
         loadJobPosts();
     });
