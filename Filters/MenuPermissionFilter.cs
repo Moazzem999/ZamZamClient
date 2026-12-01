@@ -58,8 +58,8 @@ public class MenuPermissionFilter : IActionFilter
             return;
         }
 
-        if (!request.Cookies.TryGetValue("zamzam_sidebar_menus", out var rawMenusCookie) ||
-            string.IsNullOrWhiteSpace(rawMenusCookie))
+        if (!SidebarMenuCookieHelper.TryGetSidebarMenusJson(request.Cookies, out var decodedJson) ||
+            string.IsNullOrWhiteSpace(decodedJson))
         {
             _logger.LogWarning("Access denied to {Controller}/{Action}: missing sidebar permissions cookie.", controller, action);
             context.Result = new RedirectToActionResult("PermissionDenied", "Account", null);
@@ -68,7 +68,6 @@ public class MenuPermissionFilter : IActionFilter
 
         try
         {
-            var decodedJson = WebUtility.UrlDecode(rawMenusCookie) ?? "[]";
             using var doc = JsonDocument.Parse(decodedJson);
 
             if (doc.RootElement.ValueKind != JsonValueKind.Array)

@@ -56,12 +56,11 @@
                                         string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
 
                 var dynamicMenus = new List<(int Id, int? ParentId, string Name, string Controller, string Action, string Icon, int Sort)>();
-                var hasDynamicMenusCookie = Context.Request.Cookies.TryGetValue("zamzam_sidebar_menus", out var rawSidebarCookie) && !string.IsNullOrWhiteSpace(rawSidebarCookie);
+                var hasDynamicMenusCookie = ZamZamClient.Filters.SidebarMenuCookieHelper.TryGetSidebarMenusJson(Context.Request.Cookies, out var decodedSidebarJson) && !string.IsNullOrWhiteSpace(decodedSidebarJson);
                 if (hasDynamicMenusCookie)
                 {
                     try
                     {
-                        var decodedSidebarJson = System.Net.WebUtility.UrlDecode(rawSidebarCookie) ?? "[]";
                         using var doc = System.Text.Json.JsonDocument.Parse(decodedSidebarJson);
                         if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
                         {
@@ -545,6 +544,10 @@
                 document.cookie = "userDisplayName=; path=/; max-age=0";
                 document.cookie = "userDisplayEmail=; path=/; max-age=0";
                 document.cookie = "zamzam_sidebar_menus=; path=/; max-age=0";
+                document.cookie = "zamzam_sidebar_menus_count=; path=/; max-age=0";
+                for (let i = 0; i < 20; i++) {
+                    document.cookie = `zamzam_sidebar_menus_${i}=; path=/; max-age=0`;
+                }
             } catch (e) {}
             window.location.href = '/Account/Logout';
         }

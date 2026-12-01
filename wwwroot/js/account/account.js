@@ -66,10 +66,36 @@ $(function () {
         return null;
     }
 
+    function clearSidebarMenuCookies() {
+        document.cookie = 'zamzam_sidebar_menus=; path=/; max-age=0; SameSite=Lax';
+        document.cookie = 'zamzam_sidebar_menus_count=; path=/; max-age=0; SameSite=Lax';
+        for (let i = 0; i < 20; i++) {
+            document.cookie = `zamzam_sidebar_menus_${i}=; path=/; max-age=0; SameSite=Lax`;
+        }
+    }
+
+    function writeSidebarMenuCookies(compactMenus, expiresIn) {
+        clearSidebarMenuCookies();
+        const encoded = encodeURIComponent(JSON.stringify(compactMenus || []));
+        const chunkSize = 3500;
+
+        if (encoded.length <= chunkSize) {
+            document.cookie = `zamzam_sidebar_menus=${encoded}; path=/; max-age=${expiresIn}; SameSite=Lax`;
+            return;
+        }
+
+        const totalChunks = Math.ceil(encoded.length / chunkSize);
+        document.cookie = `zamzam_sidebar_menus_count=${totalChunks}; path=/; max-age=${expiresIn}; SameSite=Lax`;
+        for (let i = 0; i < totalChunks; i++) {
+            const chunk = encoded.slice(i * chunkSize, (i + 1) * chunkSize);
+            document.cookie = `zamzam_sidebar_menus_${i}=${chunk}; path=/; max-age=${expiresIn}; SameSite=Lax`;
+        }
+    }
+
     function fetchAndStoreSidebarMenus(roleId, token, expiresIn) {
         const deferred = $.Deferred();
         if (!roleId || !token) {
-            document.cookie = `zamzam_sidebar_menus=${encodeURIComponent('[]')}; path=/; max-age=${expiresIn}; SameSite=Lax`;
+            writeSidebarMenuCookies([], expiresIn);
             deferred.resolve();
             return deferred.promise();
         }
@@ -155,7 +181,7 @@ $(function () {
                     })
                     .sort(function (a, b) { return (a.s || 0) - (b.s || 0); });
 
-                document.cookie = `zamzam_sidebar_menus=${encodeURIComponent(JSON.stringify(compactMenus))}; path=/; max-age=${expiresIn}; SameSite=Lax`;
+                writeSidebarMenuCookies(compactMenus, expiresIn);
                 deferred.resolve();
             })
             .fail(function (err) {

@@ -6,15 +6,37 @@
 window.ZamZamPermissions = (function () {
     'use strict';
 
-    function getCookieValue(name) {
+    function getRawCookieValue(name) {
         const cookies = document.cookie.split(';');
         for (let c of cookies) {
             const idx = c.indexOf('=');
             if (idx === -1) continue;
             const key = c.slice(0, idx).trim();
             if (key === name) {
-                return decodeURIComponent(c.slice(idx + 1).trim());
+                return c.slice(idx + 1).trim();
             }
+        }
+        return '';
+    }
+
+    function getCookieValue(name) {
+        const raw = getRawCookieValue(name);
+        return raw ? decodeURIComponent(raw) : '';
+    }
+
+    function getSidebarMenusJson() {
+        const single = getCookieValue('zamzam_sidebar_menus');
+        if (single) return single;
+
+        const count = parseInt(getRawCookieValue('zamzam_sidebar_menus_count'), 10);
+        if (!isNaN(count) && count > 0) {
+            let combined = '';
+            for (let i = 0; i < count; i++) {
+                const chunk = getRawCookieValue(`zamzam_sidebar_menus_${i}`);
+                if (!chunk) return '';
+                combined += chunk;
+            }
+            return decodeURIComponent(combined);
         }
         return '';
     }
@@ -68,7 +90,7 @@ window.ZamZamPermissions = (function () {
         let menuId = null;
 
         try {
-            const rawSidebar = getCookieValue('zamzam_sidebar_menus');
+            const rawSidebar = getSidebarMenusJson();
             if (rawSidebar) {
                 const menus = JSON.parse(rawSidebar);
                 if (Array.isArray(menus)) {

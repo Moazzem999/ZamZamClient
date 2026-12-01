@@ -66,7 +66,7 @@ public class AccountController : Controller
         Response.Cookies.Delete("token");
         Response.Cookies.Delete("userDisplayName");
         Response.Cookies.Delete("userDisplayEmail");
-        Response.Cookies.Delete("zamzam_sidebar_menus");
+        ZamZamClient.Filters.SidebarMenuCookieHelper.DeleteSidebarMenuCookies(Response.Cookies);
         return RedirectToAction("Login", "Account");
     }
 }
