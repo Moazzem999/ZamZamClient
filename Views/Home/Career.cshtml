@@ -214,12 +214,6 @@
                         <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search text-muted"></i></span>
                         <input type="text" id="careerSearchInput" class="form-control border-start-0" placeholder="Search job title..." />
                     </div>
-                    <select id="careerDeptFilter" class="form-select form-select-sm" style="width: 190px;">
-                        <option value="">All Departments</option>
-                        <option value="Marketing & Sales">Marketing &amp; Sales</option>
-                        <option value="Production">Production</option>
-                        <option value="Quality Assurance">Quality Assurance</option>
-                    </select>
                 </div>
             </div>
 
@@ -231,7 +225,6 @@
                             <th style="width: 60px;">#</th>
                             <th>Position &amp; Department</th>
                             <th>Experience</th>
-                            <th>Location</th>
                             <th>Salary</th>
                             <th>Deadline</th>
                             <th class="text-end" style="min-width: 280px;">Actions</th>
@@ -532,7 +525,6 @@
             const tableBody = document.getElementById("careerJobsTableBody");
             const jobCountEl = document.getElementById("careerJobCount");
             const searchInput = document.getElementById("careerSearchInput");
-            const deptFilter = document.getElementById("careerDeptFilter");
 
             let activeJob = null;
 
@@ -548,15 +540,12 @@
 
             function renderJobs() {
                 const query = (searchInput.value || "").trim().toLowerCase();
-                const dept = deptFilter.value || "";
 
                 const filtered = availableJobs.filter(job => {
-                    const matchesQuery = !query ||
+                    return !query ||
                         job.title.toLowerCase().includes(query) ||
                         job.department.toLowerCase().includes(query) ||
                         job.location.toLowerCase().includes(query);
-                    const matchesDept = !dept || job.department === dept;
-                    return matchesQuery && matchesDept;
                 });
 
                 jobCountEl.textContent = filtered.length;
@@ -564,7 +553,7 @@
                 if (filtered.length === 0) {
                     tableBody.innerHTML = `
                         <tr>
-                            <td colspan="7" class="text-center py-5 text-secondary">
+                            <td colspan="6" class="text-center py-5 text-secondary">
                                 <i class="bi bi-briefcase fs-2 d-block mb-2 text-muted"></i>
                                 No job openings match your search criteria.
                             </td>
@@ -583,7 +572,6 @@
                             </div>
                         </td>
                         <td><span class="fw-semibold">${escapeHtml(job.experience)}</span></td>
-                        <td class="text-secondary small"><i class="bi bi-geo-alt text-indigo me-1"></i>${escapeHtml(job.location)}</td>
                         <td><span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 fw-semibold">${escapeHtml(job.salary)}</span></td>
                         <td class="text-secondary small fw-semibold">${escapeHtml(job.deadline)}</td>
                         <td class="text-end">
@@ -716,7 +704,6 @@
             });
 
             searchInput.addEventListener("input", renderJobs);
-            deptFilter.addEventListener("change", renderJobs);
 
             renderJobs();
         })();
