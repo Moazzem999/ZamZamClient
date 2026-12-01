@@ -144,6 +144,14 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 .top-announcement-bar a:hover {
     color: var(--brand-indigo);
 }
+.top-announcement-bar .theme-toggle-btn {
+    width: 28px;
+    height: 28px;
+}
+.top-announcement-bar .theme-toggle-btn .theme-icon-light,
+.top-announcement-bar .theme-toggle-btn .theme-icon-dark {
+    font-size: 0.85rem;
+}
 .top-bar-divider {
     display: inline-block;
     width: 1px;
