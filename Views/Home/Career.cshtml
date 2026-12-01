@@ -422,101 +422,16 @@
 @section Scripts {
     <script>
         (function () {
-            // TODO: Replace static jobs array with API fetch when Career API endpoint is ready
-            const availableJobs = [
-                {
-                    id: 1,
-                    title: "Manager, Marketing & Sales",
-                    department: "Marketing & Sales",
-                    employmentType: "Full Time",
-                    experience: "8 - 10 Years",
-                    location: "Dhaka (Factory / Field Based)",
-                    salary: "Negotiable",
-                    deadline: "31 Dec 2026",
-                    posterUrl: "/images/careers/sample-hiring-poster.jpg",
-                    summary: "We are looking for a dynamic and result-driven Manager, Marketing & Sales to lead client acquisition, buying house relationships, and revenue growth across our full range of garment trims and accessories.",
-                    responsibilities: [
-                        "Develop and execute strategic sales plans for woven labels, hang tags, boxes, stickers, and metal trims.",
-                        "Build and maintain strong relationships with RMG factories, buying houses, and international apparel brands.",
-                        "Lead, mentor, and monitor the Marketing & Sales team to achieve monthly and annual targets.",
-                        "Coordinate closely with production and sampling teams to ensure timely delivery and customer satisfaction."
-                    ],
-                    requirements: [
-                        "Bachelor's / Master's degree in Marketing, Business Administration, or a related discipline.",
-                        "8 - 10 years of proven experience in Garments Accessories & Trims marketing and sales.",
-                        "Strong network with RMG merchandising & procurement teams in Bangladesh.",
-                        "Excellent negotiation, communication, and leadership skills."
-                    ]
-                },
-                {
-                    id: 2,
-                    title: "Assistant Manager, Marketing & Sales",
-                    department: "Marketing & Sales",
-                    employmentType: "Full Time",
-                    experience: "5 - 7 Years",
-                    location: "Dhaka (Factory / Field Based)",
-                    salary: "Negotiable",
-                    deadline: "31 Dec 2026",
-                    posterUrl: "/images/careers/sample-hiring-poster.jpg",
-                    summary: "Join our growing commercial team as Assistant Manager, Marketing & Sales to manage key accounts, generate new business leads, and support client servicing for export-oriented apparel manufacturers.",
-                    responsibilities: [
-                        "Manage day-to-day client communication, sample approvals, and order follow-ups.",
-                        "Identify new business opportunities across Dhaka, Gazipur, Savar, and Narayanganj industrial belts.",
-                        "Prepare competitive price quotations in coordination with the estimation department.",
-                        "Track order execution and payment collection milestones."
-                    ],
-                    requirements: [
-                        "Bachelor's degree in Marketing, Textile, or Business.",
-                        "5 - 7 years of hands-on experience in Garments Accessories / Trims sales.",
-                        "Proficiency in MS Office and client relationship management.",
-                        "Self-motivated, target-oriented, and willing to travel for client visits."
-                    ]
-                },
-                {
-                    id: 3,
-                    title: "Production Supervisor (Woven & Care Labels)",
-                    department: "Production",
-                    employmentType: "Full Time",
-                    experience: "4 - 6 Years",
-                    location: "Uttara / Turag, Dhaka (Factory)",
-                    salary: "Negotiable",
-                    deadline: "15 Jan 2027",
-                    posterUrl: "/images/careers/sample-hiring-poster.jpg",
-                    summary: "Oversee daily loom and ultrasonic cutting operations to ensure high-efficiency production, minimal wastage, and export-grade label quality.",
-                    responsibilities: [
-                        "Supervise shift operators on rotary, weaving, and ultrasonic cutting machines.",
-                        "Monitor daily production output against planned buyer delivery schedules.",
-                        "Ensure strict adherence to factory safety and machine maintenance standards."
-                    ],
-                    requirements: [
-                        "Diploma or Bachelor's degree in Textile / Mechanical Engineering or equivalent.",
-                        "4 - 6 years of experience in a garment label / trims manufacturing facility.",
-                        "Strong knowledge of weaving, heat-cut, and ultrasonic finishing processes."
-                    ]
-                },
-                {
-                    id: 4,
-                    title: "Quality Assurance Executive",
-                    department: "Quality Assurance",
-                    employmentType: "Full Time",
-                    experience: "2 - 4 Years",
-                    location: "Uttara / Turag, Dhaka (Factory)",
-                    salary: "Negotiable",
-                    deadline: "20 Jan 2027",
-                    posterUrl: "/images/careers/sample-hiring-poster.jpg",
-                    summary: "Ensure all outgoing trims, hang tags, labels, and packaging products meet international buyer compliance, colorfastness, and AQL inspection standards.",
-                    responsibilities: [
-                        "Conduct in-line and final AQL quality inspections across printing and label lines.",
-                        "Verify Pantone color matching, barcode readability, and wash-care durability.",
-                        "Maintain inspection logs and coordinate corrective actions with production."
-                    ],
-                    requirements: [
-                        "Bachelor's degree or Diploma in Textile / Quality Management.",
-                        "2 - 4 years of QA/QC experience in garments accessories or printing.",
-                        "Familiarity with international buyer compliance and AQL standards."
-                    ]
-                }
-            ];
+            const sectionEl = document.getElementById("careerSection");
+            let apiBaseUrl = ((sectionEl && sectionEl.getAttribute("data-api-base-url")) || window.apiBaseUrl || "https://localhost:7148").replace(/\/+$/, "");
+            if (window.location.protocol === "https:" && apiBaseUrl.startsWith("http://localhost:")) {
+                apiBaseUrl = apiBaseUrl.replace("http://localhost:", "https://localhost:");
+            }
+
+            const GET_JOB_POSTS_API_URL = `${apiBaseUrl}/api/JobPosts/GetAllForDisplay`;
+            const FALLBACK_POSTER_URL = "/images/careers/sample-hiring-poster.jpg";
+
+            let availableJobs = [];
 
             const tableBody = document.getElementById("careerJobsTableBody");
             const jobCountEl = document.getElementById("careerJobCount");
@@ -534,6 +449,111 @@
                 return div.innerHTML;
             }
 
+            function resolvePosterUrl(path) {
+                if (!path) return FALLBACK_POSTER_URL;
+                if (path.startsWith("http://") || path.startsWith("https://")) {
+                    return encodeURI(path);
+                }
+                const normalized = path.startsWith("/") ? path : `/${path}`;
+                return `${apiBaseUrl}${encodeURI(normalized)}`;
+            }
+
+            function formatDeadline(dateStr) {
+                if (!dateStr) return "Open";
+                const parsed = new Date(dateStr);
+                if (isNaN(parsed.getTime())) return String(dateStr);
+                return parsed.toLocaleDateString("en-GB", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric"
+                });
+            }
+
+            function sortByDisplayOrder(items) {
+                if (!Array.isArray(items)) return [];
+                return items
+                    .slice()
+                    .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+                    .map(x => x && x.description ? String(x.description).trim() : "")
+                    .filter(Boolean);
+            }
+
+            function mapJobPost(item) {
+                return {
+                    id: item.id,
+                    title: item.jobTitle || "Untitled Position",
+                    department: item.departmentName || "General",
+                    employmentType: item.employmentTypeName || "Full-Time",
+                    experience: item.experience || "N/A",
+                    location: item.jobLocation || "Dhaka",
+                    salary: item.salary || "Negotiable",
+                    deadline: formatDeadline(item.applicationDeadline),
+                    posterUrl: resolvePosterUrl(item.posterPath),
+                    summary: item.roleOverview || "",
+                    responsibilities: sortByDisplayOrder(item.jobResponsibilities),
+                    requirements: sortByDisplayOrder(item.jobQualifications)
+                };
+            }
+
+            function showLoadingState() {
+                jobCountEl.textContent = "0";
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-secondary">
+                            <div class="spinner-border text-primary mb-2" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <div class="small fw-semibold">Loading available job openings...</div>
+                        </td>
+                    </tr>`;
+            }
+
+            function showErrorState(message) {
+                jobCountEl.textContent = "0";
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <div class="text-danger mb-2 fs-3"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                            <h6 class="fw-bold mb-1">Failed to Load Job Openings</h6>
+                            <p class="text-secondary small mb-3">${escapeHtml(message || "Unable to retrieve job posts from server.")}</p>
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-4 fw-semibold" id="btnRetryLoadJobs">
+                                <i class="bi bi-arrow-repeat me-1"></i> Try Again
+                            </button>
+                        </td>
+                    </tr>`;
+                const retryBtn = document.getElementById("btnRetryLoadJobs");
+                if (retryBtn) {
+                    retryBtn.addEventListener("click", loadJobPosts);
+                }
+            }
+
+            async function loadJobPosts() {
+                showLoadingState();
+                try {
+                    const response = await fetch(GET_JOB_POSTS_API_URL, {
+                        method: "GET",
+                        headers: { "Accept": "application/json" },
+                        cache: "no-cache"
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`Server responded with status ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    if (result && result.succeeded === false) {
+                        throw new Error(result.message || "Failed to retrieve job posts.");
+                    }
+
+                    const rows = Array.isArray(result?.data) ? result.data : (Array.isArray(result) ? result : []);
+                    availableJobs = rows.map(mapJobPost);
+                    renderJobs();
+                } catch (err) {
+                    console.error("Error loading job posts:", err);
+                    showErrorState(err.message);
+                }
+            }
+
             function renderJobs() {
                 const query = (searchInput.value || "").trim().toLowerCase();
 
@@ -541,7 +561,9 @@
                     return !query ||
                         job.title.toLowerCase().includes(query) ||
                         job.department.toLowerCase().includes(query) ||
-                        job.location.toLowerCase().includes(query);
+                        job.employmentType.toLowerCase().includes(query) ||
+                        job.experience.toLowerCase().includes(query) ||
+                        job.salary.toLowerCase().includes(query);
                 });
 
                 jobCountEl.textContent = filtered.length;
@@ -551,7 +573,7 @@
                         <tr>
                             <td colspan="6" class="text-center py-5 text-secondary">
                                 <i class="bi bi-briefcase fs-2 d-block mb-2 text-muted"></i>
-                                No job openings match your search criteria.
+                                ${availableJobs.length === 0 ? "No job openings are currently available." : "No job openings match your search criteria."}
                             </td>
                         </tr>`;
                     return;
@@ -602,12 +624,17 @@
                 document.getElementById("detailJobSalary").textContent = job.salary;
                 document.getElementById("detailJobDeadline").textContent = job.deadline;
                 document.getElementById("detailJobLocation").textContent = job.location;
-                document.getElementById("detailJobSummary").textContent = job.summary;
+                document.getElementById("detailJobSummary").textContent = job.summary || "No overview provided.";
 
-                document.getElementById("detailJobResponsibilities").innerHTML = job.responsibilities
-                    .map(item => `<li>${escapeHtml(item)}</li>`).join("");
-                document.getElementById("detailJobRequirements").innerHTML = job.requirements
-                    .map(item => `<li>${escapeHtml(item)}</li>`).join("");
+                const respEl = document.getElementById("detailJobResponsibilities");
+                respEl.innerHTML = job.responsibilities.length
+                    ? job.responsibilities.map(item => `<li>${escapeHtml(item)}</li>`).join("")
+                    : `<li class="text-muted">No responsibilities listed.</li>`;
+
+                const reqEl = document.getElementById("detailJobRequirements");
+                reqEl.innerHTML = job.requirements.length
+                    ? job.requirements.map(item => `<li>${escapeHtml(item)}</li>`).join("")
+                    : `<li class="text-muted">No qualifications listed.</li>`;
 
                 detailsModal.show();
             }
@@ -616,9 +643,14 @@
                 if (!job) return;
                 activeJob = job;
 
-                const posterUrl = job.posterUrl || "/images/careers/sample-hiring-poster.jpg";
+                const posterUrl = job.posterUrl || FALLBACK_POSTER_URL;
+                const imgEl = document.getElementById("jobPosterImage");
                 document.getElementById("posterJobSubtitle").textContent = `${job.title} — ${job.department}`;
-                document.getElementById("jobPosterImage").src = posterUrl;
+                imgEl.onerror = function () {
+                    this.onerror = null;
+                    this.src = FALLBACK_POSTER_URL;
+                };
+                imgEl.src = posterUrl;
                 document.getElementById("posterDownloadLink").href = posterUrl;
 
                 posterModal.show();
@@ -701,7 +733,7 @@
 
             searchInput.addEventListener("input", renderJobs);
 
-            renderJobs();
+            loadJobPosts();
         })();
     </script>
 }
