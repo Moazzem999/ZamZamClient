@@ -834,7 +834,9 @@
                     state.pageNumber = 1;
                     loadJobPosts();
                 } catch (err) {
-                    showFormAlert(createAlertEl, err.message || "Failed to create job post.");
+                    const msg = err.message || "Failed to create job post.";
+                    showFormAlert(createAlertEl, msg);
+                    showToast(msg, true);
                 } finally {
                     btnSubmitCreate.disabled = false;
                     if (btnSubmitCreateText) btnSubmitCreateText.textContent = "Save Job Post";
