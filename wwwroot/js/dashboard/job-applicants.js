@@ -96,7 +96,13 @@
             searchTerm: "",
             items: [],
             totalCount: 0,
-            totalPages: 1
+            totalPages: 1,
+            deleteTargetId: null,
+            permissions: {
+                isInsert: false,
+                isModify: false,
+                isDelete: false
+            }
         };
 
         // DOM references
@@ -139,6 +145,14 @@
         const viewAppliedOnEl = document.getElementById("viewApplicantAppliedOn");
         const viewResumeWrapperEl = document.getElementById("viewApplicantResumeWrapper");
         const viewResumeLinkEl = document.getElementById("viewApplicantResumeLink");
+
+        // Delete Modal elements
+        const deleteModalEl = document.getElementById("deleteApplicantModal");
+        const deleteTargetNameEl = document.getElementById("deleteApplicantTargetName");
+        const deleteTargetJobEl = document.getElementById("deleteApplicantTargetJob");
+        const deleteTargetIdEl = document.getElementById("deleteApplicantTargetId");
+        const btnConfirmDelete = document.getElementById("btnConfirmDeleteApplicant");
+        const btnConfirmDeleteText = document.getElementById("btnConfirmDeleteApplicantText");
 
         // ---------- API Helper ----------
         async function apiFetch(url, options = {}) {
@@ -474,6 +488,14 @@
                                         title="View Applicant Details">
                                     <i class="bi bi-eye"></i>
                                 </button>
+                                ${state.permissions.isDelete ? `
+                                <button type="button"
+                                        class="btn-action-icon btn-action-delete btn-delete-applicant"
+                                        data-id="${item.id}"
+                                        title="Delete Applicant">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                ` : ""}
                             </div>
                         </td>
                     </tr>
@@ -681,11 +703,90 @@
                 if (viewBtn) {
                     const id = parseInt(viewBtn.getAttribute("data-id"), 10);
                     if (!isNaN(id)) openViewModal(id);
+                    return;
+                }
+
+                const deleteBtn = e.target.closest(".btn-delete-applicant");
+                if (deleteBtn) {
+                    const id = parseInt(deleteBtn.getAttribute("data-id"), 10);
+                    if (!isNaN(id)) openDeleteModal(id);
+                }
+            });
+        }
+
+        // ---------- Delete Modal Helpers & Events ----------
+        function openDeleteModal(id) {
+            if (!state.permissions.isDelete) {
+                showToast("You do not have permission to delete applicants.", true);
+                return;
+            }
+            const item = state.items.find(x => x.id === id);
+            if (!item || !deleteModalEl) return;
+
+            state.deleteTargetId = item.id;
+            if (deleteTargetNameEl) deleteTargetNameEl.textContent = item.fullName || "Unknown Candidate";
+            if (deleteTargetJobEl) deleteTargetJobEl.textContent = item.jobTitle || state.jobPostTitle || "—";
+            if (deleteTargetIdEl) deleteTargetIdEl.textContent = `#${item.id}`;
+
+            if (window.bootstrap && window.bootstrap.Modal) {
+                window.bootstrap.Modal.getOrCreateInstance(deleteModalEl).show();
+            }
+        }
+
+        if (btnConfirmDelete) {
+            btnConfirmDelete.addEventListener("click", async function () {
+                if (!state.permissions.isDelete) {
+                    showToast("You do not have permission to delete applicants.", true);
+                    return;
+                }
+                if (!state.deleteTargetId) return;
+
+                btnConfirmDelete.disabled = true;
+                if (btnConfirmDeleteText) btnConfirmDeleteText.textContent = "Deleting...";
+
+                try {
+                    const res = await apiFetch(`${apiBaseUrl}/api/JobApplicants/${state.deleteTargetId}`, {
+                        method: "DELETE"
+                    });
+                    window.bootstrap.Modal.getOrCreateInstance(deleteModalEl).hide();
+                    showToast((res && res.message) || "Applicant deleted successfully.");
+                    if (state.items.length === 1 && state.pageNumber > 1) {
+                        state.pageNumber -= 1;
+                    }
+                    loadApplicants();
+                } catch (err) {
+                    window.bootstrap.Modal.getOrCreateInstance(deleteModalEl).hide();
+                    showToast(err.message || "Failed to delete applicant.", true);
+                } finally {
+                    btnConfirmDelete.disabled = false;
+                    if (btnConfirmDeleteText) btnConfirmDeleteText.textContent = "Delete Applicant";
+                    state.deleteTargetId = null;
+                }
+            });
+        }
+
+        // ---------- Permissions ----------
+        function resolveApplicantPermissions() {
+            if (!window.ZamZamPermissions) return;
+            window.ZamZamPermissions.resolvePagePermissions({
+                controller: "Dashboard",
+                action: "JobApplicants",
+                apiBaseUrl: apiBaseUrl,
+                onChange: function (perms) {
+                    state.permissions = {
+                        isInsert: Boolean(perms && perms.isInsert),
+                        isModify: Boolean(perms && perms.isModify),
+                        isDelete: Boolean(perms && perms.isDelete)
+                    };
+                    if (state.items.length > 0) {
+                        renderTableRows(state.items);
+                    }
                 }
             });
         }
 
         // ---------- Initial Load ----------
+        resolveApplicantPermissions();
         toggleClearButton();
         toggleJobPostClearButton();
         if (paginationNavEl) paginationNavEl.classList.add("d-none");
