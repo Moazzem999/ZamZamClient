@@ -1,0 +1,619 @@
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Job Posts - Manage Site";
+    var apiBaseUrl = ViewBag.ApiBaseUrl ?? "https://localhost:7148";
+}
+
+<style>
+    /* Filter & Search Card */
+    .jobpost-filter-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 1.15rem 1.5rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        margin-bottom: 1.5rem;
+    }
+
+    .jobpost-search-box {
+        position: relative;
+        flex: 1 1 280px;
+    }
+
+    .jobpost-search-box .search-icon {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        font-size: 0.95rem;
+        pointer-events: none;
+    }
+
+    .jobpost-search-box input {
+        padding-left: 2.5rem;
+        padding-right: 2rem;
+        height: 42px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        font-size: 0.92rem;
+        color: #0f172a;
+        background-color: #ffffff;
+        transition: all 0.2s ease;
+        width: 100%;
+    }
+
+    .jobpost-search-box input:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+        outline: none;
+    }
+
+    .jobpost-search-clear {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        border: none;
+        background: transparent;
+        color: #94a3b8;
+        padding: 2px 6px;
+        cursor: pointer;
+        display: none;
+        font-size: 0.95rem;
+    }
+
+    .jobpost-search-clear:hover {
+        color: #475569;
+    }
+
+    .filter-page-size-select {
+        height: 42px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        font-size: 0.88rem;
+        color: #334155;
+        font-weight: 500;
+        background-color: #ffffff;
+        padding: 0 2rem 0 0.85rem;
+        cursor: pointer;
+    }
+
+    .filter-page-size-select:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+        outline: none;
+    }
+
+    /* Main Table Card */
+    .jobpost-table-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.02);
+        overflow: hidden;
+    }
+
+    .jobpost-custom-table {
+        width: 100%;
+        margin-bottom: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .jobpost-custom-table thead th {
+        background-color: #ffffff;
+        color: #64748b;
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        padding: 1.1rem 1.25rem;
+        border-bottom: 1px solid #e2e8f0;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+
+    .jobpost-custom-table tbody td {
+        padding: 1.05rem 1.25rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 0.88rem;
+        color: #334155;
+        background-color: #ffffff;
+        transition: background-color 0.15s ease;
+    }
+
+    .jobpost-custom-table tbody tr:hover td {
+        background-color: #f8fafc;
+    }
+
+    .jobpost-custom-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .jobpost-id-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.25rem 0.65rem;
+        border-radius: 8px;
+        background-color: #f1f5f9;
+        color: #475569;
+        font-weight: 700;
+        font-size: 0.8rem;
+    }
+
+    .jobpost-thumb {
+        width: 52px;
+        height: 52px;
+        border-radius: 10px;
+        object-fit: cover;
+        border: 1px solid #e2e8f0;
+        background-color: #f8fafc;
+        flex-shrink: 0;
+    }
+
+    .jobpost-thumb-fallback {
+        width: 52px;
+        height: 52px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        color: #2563eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        border: 1px solid #bfdbfe;
+        flex-shrink: 0;
+    }
+
+    .jobpost-title-text {
+        font-weight: 700;
+        color: #0f172a;
+        font-size: 0.94rem;
+        line-height: 1.35;
+    }
+
+    .jobpost-meta-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.2rem 0.55rem;
+        border-radius: 6px;
+        font-size: 0.74rem;
+        font-weight: 600;
+    }
+
+    .badge-dept {
+        background-color: #eff6ff;
+        color: #1d4ed8;
+    }
+
+    .badge-type {
+        background-color: #ecfdf5;
+        color: #047857;
+    }
+
+    /* Action Buttons */
+    .jobpost-actions-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .btn-action-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+        background-color: #ffffff;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        padding: 0;
+    }
+
+    .btn-action-icon.btn-action-view {
+        color: #3b82f6;
+        border: 1px solid #bfdbfe;
+    }
+
+    .btn-action-icon.btn-action-view:hover {
+        background-color: #eff6ff;
+        border-color: #3b82f6;
+        color: #1d4ed8;
+    }
+
+    /* Card Footer Pagination */
+    .jobpost-card-footer {
+        background-color: #ffffff;
+        border-top: 1px solid #f1f5f9;
+        padding: 1rem 1.5rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .table-count-text {
+        font-size: 0.85rem;
+        color: #64748b;
+        font-weight: 500;
+    }
+
+    .pagination-custom {
+        display: flex;
+        align-items: center;
+        gap: 0.38rem;
+    }
+
+    .pagination-custom .page-item {
+        margin: 0;
+        list-style: none;
+    }
+
+    .pagination-custom .page-item .page-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 0.65rem;
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: #556271;
+        background-color: #eaedf1;
+        border: none !important;
+        border-radius: 6px !important;
+        text-decoration: none;
+        transition: all 0.15s ease-in-out;
+        cursor: pointer !important;
+        outline: none !important;
+    }
+
+    .pagination-custom .page-item:not(.active):not(.disabled):hover .page-link {
+        background-color: #dfe3e8;
+        color: #1e293b;
+    }
+
+    .pagination-custom .page-item.active .page-link {
+        background-color: #1e60ff !important;
+        color: #ffffff !important;
+        font-weight: 600;
+        box-shadow: 0 1px 3px rgba(30, 96, 255, 0.35);
+    }
+
+    .pagination-custom .page-item.disabled .page-link {
+        background-color: #eaedf1 !important;
+        color: #9aa5b1 !important;
+        cursor: not-allowed !important;
+        opacity: 0.75;
+    }
+
+    /* Empty / Loading / Error States */
+    .dash-table-state-box {
+        padding: 4rem 1.5rem;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .dash-state-icon-circle {
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .dash-state-icon-circle.icon-loading { background-color: #eff6ff; }
+    .dash-state-icon-circle.icon-error { background-color: #fef2f2; }
+    .dash-state-icon-circle.icon-empty { background-color: #f8fafc; border: 1px solid #e2e8f0; }
+
+    /* Detail Modal Rows */
+    .detail-info-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid #f1f5f9;
+        gap: 1rem;
+    }
+
+    .detail-info-row:last-child {
+        border-bottom: none;
+    }
+
+    .detail-label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+
+    .detail-value {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #0f172a;
+        text-align: right;
+    }
+
+    .jobpost-modal-poster {
+        width: 100%;
+        max-height: 260px;
+        object-fit: cover;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .jobpost-detail-list {
+        margin: 0;
+        padding-left: 1.25rem;
+    }
+
+    .jobpost-detail-list li {
+        margin-bottom: 0.45rem;
+        color: #334155;
+        font-size: 0.9rem;
+        line-height: 1.5;
+    }
+
+    .jobpost-detail-list li:last-child {
+        margin-bottom: 0;
+    }
+</style>
+
+<!-- Page Root Container -->
+<div class="jobpost-page-wrapper" id="jobPostPageContainer" data-api-base-url="@apiBaseUrl">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="dash-breadcrumb">
+        <a asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+        <span class="separator"><i class="bi bi-chevron-right"></i></span>
+        <span>Manage Site</span>
+        <span class="separator"><i class="bi bi-chevron-right"></i></span>
+        <span class="current">Job Posts</span>
+    </nav>
+
+    <!-- Page Heading Area -->
+    <div class="dashboard-heading-area d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <h1 class="dashboard-title">Job Posts</h1>
+            <p class="dashboard-subtitle">Browse and inspect all published career opportunities and job postings.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 shadow-sm" id="btnRefreshJobPosts" title="Reload job posts">
+                <i class="bi bi-arrow-clockwise"></i>
+                <span class="fw-semibold">Refresh</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Filter & Controls Card -->
+    <div class="jobpost-filter-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <!-- Left: Search Box + Search + Reset -->
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+                <div class="jobpost-search-box" style="max-width: 380px;">
+                    <i class="bi bi-search search-icon"></i>
+                    <input type="text"
+                           id="searchJobPostInput"
+                           placeholder="Search by job title, department, location..."
+                           autocomplete="off" />
+                    <button type="button" class="jobpost-search-clear" id="searchClearBtn" title="Clear search">
+                        <i class="bi bi-x-circle-fill"></i>
+                    </button>
+                </div>
+
+                <button type="button" class="btn btn-primary btn-sm px-3 rounded-3 d-inline-flex align-items-center gap-1 fw-semibold" style="height: 42px;" id="btnSearchSubmit" title="Search job posts">
+                    <i class="bi bi-search"></i>
+                    <span>Search</span>
+                </button>
+
+                <button type="button" class="btn btn-light border btn-sm px-3 rounded-3 d-inline-flex align-items-center gap-1 text-secondary fw-medium" style="height: 42px;" id="btnResetFilters" title="Reset search and filters">
+                    <i class="bi bi-x-lg"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+
+            <!-- Right: Page Size Selector -->
+            <div class="d-flex align-items-center gap-2">
+                <label for="filterPageSize" class="small text-muted fw-semibold mb-0">Rows:</label>
+                <select id="filterPageSize" class="filter-page-size-select" title="Items per page">
+                    <option value="5">5</option>
+                    <option value="10">10</option>
+                    <option value="20" selected>20</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Table Card -->
+    <div class="jobpost-table-card">
+        <div class="table-responsive">
+            <table class="jobpost-custom-table" id="jobPostTable">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;"># ID</th>
+                        <th style="min-width: 280px;">JOB POST</th>
+                        <th style="min-width: 180px;">EXPERIENCE &amp; SALARY</th>
+                        <th style="min-width: 200px;">LOCATION</th>
+                        <th style="min-width: 165px;">DEADLINE</th>
+                        <th style="width: 100px;" class="text-end">ACTION</th>
+                    </tr>
+                </thead>
+                <tbody id="jobPostTableBody">
+                    <!-- Populated dynamically via job-posts.js -->
+                </tbody>
+            </table>
+
+            <!-- Loading State -->
+            <div id="tableLoadingState" class="dash-table-state-box">
+                <div class="dash-state-icon-circle icon-loading mb-3">
+                    <div class="spinner-border text-primary" style="width: 2rem; height: 2rem;" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">Fetching Job Posts</h5>
+                <p class="text-muted small mb-0">Connecting to secure API server and loading job posts...</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="tableErrorState" class="dash-table-state-box d-none">
+                <div class="dash-state-icon-circle icon-error mb-3">
+                    <i class="bi bi-exclamation-triangle-fill text-danger fs-3"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">Unable to Load Job Posts</h5>
+                <p class="text-muted small mb-3" id="errorMessageText">
+                    Failed to fetch data from the server. Please verify your connection or API status.
+                </p>
+                <button type="button" class="btn btn-primary btn-sm px-4 py-2 rounded-3" id="btnRetryJobPosts">
+                    <i class="bi bi-arrow-repeat me-1"></i> Try Again
+                </button>
+            </div>
+
+            <!-- Empty State -->
+            <div id="tableEmptyState" class="dash-table-state-box d-none">
+                <div class="dash-state-icon-circle icon-empty mb-3">
+                    <i class="bi bi-briefcase text-muted fs-3"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">No Job Posts Found</h5>
+                <p class="text-muted small mb-0">There are currently no job posts recorded in the database.</p>
+            </div>
+
+            <!-- No Search Results State -->
+            <div id="tableNoResultsState" class="dash-table-state-box d-none">
+                <div class="dash-state-icon-circle icon-empty mb-3">
+                    <i class="bi bi-search text-muted fs-3"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">No Matching Job Posts</h5>
+                <p class="text-muted small mb-2">No job posts match your search criteria.</p>
+            </div>
+        </div>
+
+        <!-- Card Footer with Pagination Controls -->
+        <div class="jobpost-card-footer">
+            <div class="d-flex align-items-center">
+                <span id="tableCountSummary" class="table-count-text">Showing 0 to 0 of 0 entries</span>
+            </div>
+            <nav id="jobPostPaginationNav" aria-label="Job posts pagination">
+                <ul class="pagination pagination-custom mb-0" id="jobPostPaginationUl">
+                    <!-- Populated dynamically via job-posts.js -->
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<!-- View Job Post Details Modal -->
+<div class="modal fade" id="viewJobPostModal" tabindex="-1" aria-labelledby="viewJobPostModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header border-bottom px-4 py-3 bg-light d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-primary-subtle text-primary p-2 rounded-3 fs-6">
+                        <i class="bi bi-briefcase-fill"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark m-0" id="viewJobPostModalTitle">Job Post Details</h5>
+                        <small class="text-muted">Complete job description, requirements, and schedule</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <div id="viewJobPosterWrapper" class="mb-4 d-none">
+                    <img id="viewJobPosterImg" src="" alt="Job Poster" class="jobpost-modal-poster" />
+                </div>
+
+                <div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-4 pb-3 border-bottom">
+                    <div>
+                        <h4 class="fw-bold text-dark mb-2" id="viewJobTitle">—</h4>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="jobpost-meta-badge badge-dept" id="viewJobDepartment">—</span>
+                            <span class="jobpost-meta-badge badge-type" id="viewJobEmploymentType">—</span>
+                        </div>
+                    </div>
+                    <span class="badge bg-primary px-3 py-2 rounded-3" id="viewJobBadgeId">#0</span>
+                </div>
+
+                <div class="border rounded-3 overflow-hidden mb-3">
+                    <div class="detail-info-row">
+                        <span class="detail-label">Experience</span>
+                        <span class="detail-value" id="viewJobExperience">—</span>
+                    </div>
+                    <div class="detail-info-row">
+                        <span class="detail-label">Salary</span>
+                        <span class="detail-value" id="viewJobSalary">—</span>
+                    </div>
+                    <div class="detail-info-row">
+                        <span class="detail-label">Location</span>
+                        <span class="detail-value" id="viewJobLocation">—</span>
+                    </div>
+                    <div class="detail-info-row">
+                        <span class="detail-label">Application Deadline</span>
+                        <span class="detail-value" id="viewJobDeadline">—</span>
+                    </div>
+                    <div class="detail-info-row">
+                        <span class="detail-label">Created On</span>
+                        <span class="detail-value" id="viewJobCreatedOn">—</span>
+                    </div>
+                </div>
+
+                <div class="bg-light border rounded-3 p-3 mb-3">
+                    <div class="detail-label mb-2">Role Overview</div>
+                    <p class="mb-0 text-dark small" id="viewJobOverview" style="white-space: pre-wrap; line-height: 1.6;">—</p>
+                </div>
+
+                <div class="bg-light border rounded-3 p-3 mb-3">
+                    <div class="detail-label mb-2">Key Responsibilities</div>
+                    <ul class="jobpost-detail-list" id="viewJobResponsibilities">
+                        <li class="text-muted">None specified.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-light border rounded-3 p-3">
+                    <div class="detail-label mb-2">Qualifications &amp; Requirements</div>
+                    <ul class="jobpost-detail-list" id="viewJobQualifications">
+                        <li class="text-muted">None specified.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="modal-footer border-top px-4 py-3 bg-light d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-outline-secondary px-4 py-2 rounded-3 fw-semibold" data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Floating Toast Notification -->
+<div class="dash-toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;">
+    <div class="dash-toast toast align-items-center text-bg-dark border-0 shadow-lg" id="dashToast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body d-flex align-items-center gap-2">
+                <i class="bi bi-check-circle-fill text-success fs-5 dash-toast-icon"></i>
+                <span id="dashToastMessage">Action completed successfully.</span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/dashboard/job-posts.js" asp-append-version="true"></script>
+}

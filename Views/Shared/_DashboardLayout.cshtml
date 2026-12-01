@@ -185,7 +185,8 @@
                                           string.Equals(currentAction, "Machineries", StringComparison.OrdinalIgnoreCase) ||
                                           string.Equals(currentAction, "ProductCategory", StringComparison.OrdinalIgnoreCase) ||
                                           string.Equals(currentAction, "Product", StringComparison.OrdinalIgnoreCase) ||
-                                          string.Equals(currentAction, "Inquiries", StringComparison.OrdinalIgnoreCase));
+                                          string.Equals(currentAction, "Inquiries", StringComparison.OrdinalIgnoreCase) ||
+                                          string.Equals(currentAction, "JobPosts", StringComparison.OrdinalIgnoreCase));
                 var isEmployeeActive = string.Equals(currentController, "Employee", StringComparison.OrdinalIgnoreCase);
                 var isSettingsActive = (string.Equals(currentController, "Account", StringComparison.OrdinalIgnoreCase) &&
                                         string.Equals(currentAction, "ChangePassword", StringComparison.OrdinalIgnoreCase)) ||
@@ -268,6 +269,12 @@
                             <a asp-controller="Dashboard" asp-action="Product" class="submenu-link">
                                 <i class="bi bi-bag-check submenu-icon"></i>
                                 <span>Product</span>
+                            </a>
+                        </li>
+                        <li class="submenu-item @(isManageSiteActive && string.Equals(currentAction, "JobPosts", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                            <a asp-controller="Dashboard" asp-action="JobPosts" class="submenu-link">
+                                <i class="bi bi-briefcase submenu-icon"></i>
+                                <span>Job Posts</span>
                             </a>
                         </li>
                     </ul>
