@@ -99,6 +99,11 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link @(ViewContext.RouteData.Values["Action"]?.ToString() == "Career" ? "active" : "")" asp-controller="Home" asp-action="Career">
+                                Career
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link @(ViewContext.RouteData.Values["Action"]?.ToString() == "Contact" ? "active" : "")" asp-controller="Home" asp-action="Contact">
                                 Contact
                             </a>
@@ -300,6 +305,7 @@
                         <li><a asp-controller="Home" asp-action="Services"><i class="bi bi-chevron-right text-primary"></i> Our Services</a></li>
                         <li><a asp-controller="Home" asp-action="Products"><i class="bi bi-chevron-right text-primary"></i> All Products</a></li>
                         <li><a asp-controller="Home" asp-action="Machineries"><i class="bi bi-chevron-right text-primary"></i> Machineries</a></li>
+                        <li><a asp-controller="Home" asp-action="Career"><i class="bi bi-chevron-right text-primary"></i> Career</a></li>
                         <li><a asp-controller="Home" asp-action="Contact"><i class="bi bi-chevron-right text-primary"></i> Contact Us</a></li>
                         <li><a asp-controller="Home" asp-action="RequestQuote"><i class="bi bi-chevron-right text-primary"></i> Request a Quote</a></li>
                     </ul>

@@ -95,6 +95,11 @@ public class HomeController : Controller
         return View(machineries);
     }
 
+    public IActionResult Career()
+    {
+        return View();
+    }
+
     public IActionResult Contact()
     {
         return View(new ContactMessageViewModel());

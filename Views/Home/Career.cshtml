@@ -1,0 +1,724 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    ViewData["Title"] = "Career - Grow Your Career with ZamZam Trims";
+    var apiBaseUrl = Configuration["ApiBaseUrl"] ?? ViewBag.ApiBaseUrl ?? "https://localhost:7148";
+}
+
+<style>
+    .career-table-card {
+        background: var(--surface-card, #ffffff);
+        border: 1px solid var(--brand-periwinkle-border, #e0e7ff);
+        border-radius: 20px;
+        box-shadow: var(--shadow-soft, 0 4px 20px -2px rgba(15, 23, 42, 0.05));
+        overflow: hidden;
+    }
+
+    .career-table-toolbar {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid var(--surface-border, #e2e8f0);
+        background: var(--surface-card, #ffffff);
+    }
+
+    .career-table {
+        margin-bottom: 0;
+        vertical-align: middle;
+    }
+
+    .career-table thead th {
+        background: var(--brand-periwinkle-soft, #eef2ff);
+        color: var(--brand-indigo-dark, #3730a3);
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--brand-periwinkle-border, #e0e7ff);
+        white-space: nowrap;
+    }
+
+    .career-table tbody td {
+        padding: 1.1rem 1.25rem;
+        border-bottom: 1px solid var(--surface-border-subtle, #edf2f7);
+        color: var(--text-primary, #0f172a);
+    }
+
+    .career-table tbody tr {
+        transition: background-color 0.2s ease;
+    }
+
+    .career-table tbody tr:hover {
+        background-color: rgba(79, 70, 229, 0.03);
+    }
+
+    .career-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .career-job-title {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        font-size: 1.02rem;
+        color: var(--text-primary, #0f172a);
+        margin-bottom: 0.2rem;
+    }
+
+    .career-dept-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.25rem 0.65rem;
+        border-radius: 9999px;
+        background: var(--brand-periwinkle-soft, #eef2ff);
+        color: var(--brand-indigo, #4f46e5);
+    }
+
+    .career-type-badge {
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.25rem 0.65rem;
+        border-radius: 9999px;
+        background: rgba(37, 99, 235, 0.1);
+        color: var(--brand-blue, #2563eb);
+    }
+
+    .career-action-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        flex-wrap: nowrap;
+    }
+
+    .btn-career-preview {
+        background: var(--brand-periwinkle-soft, #eef2ff);
+        color: var(--brand-indigo, #4f46e5);
+        border: 1px solid var(--brand-periwinkle-border, #e0e7ff);
+        font-weight: 600;
+        font-size: 0.8rem;
+        padding: 0.42rem 0.8rem;
+        border-radius: 9999px;
+        transition: var(--transition);
+        white-space: nowrap;
+    }
+
+    .btn-career-preview:hover {
+        background: var(--brand-indigo, #4f46e5);
+        color: #ffffff;
+        border-color: var(--brand-indigo, #4f46e5);
+    }
+
+    .btn-career-poster {
+        background: rgba(37, 99, 235, 0.08);
+        color: var(--brand-blue, #2563eb);
+        border: 1px solid rgba(37, 99, 235, 0.2);
+        font-weight: 600;
+        font-size: 0.8rem;
+        padding: 0.42rem 0.8rem;
+        border-radius: 9999px;
+        transition: var(--transition);
+        white-space: nowrap;
+    }
+
+    .btn-career-poster:hover {
+        background: var(--brand-blue, #2563eb);
+        color: #ffffff;
+        border-color: var(--brand-blue, #2563eb);
+    }
+
+    .btn-career-apply {
+        background: linear-gradient(135deg, var(--brand-indigo, #4f46e5), var(--brand-blue, #2563eb));
+        color: #ffffff;
+        border: none;
+        font-weight: 600;
+        font-size: 0.8rem;
+        padding: 0.44rem 0.95rem;
+        border-radius: 9999px;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);
+        transition: var(--transition);
+        white-space: nowrap;
+    }
+
+    .btn-career-apply:hover {
+        color: #ffffff;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+    }
+
+    .career-poster-frame {
+        background: var(--surface-bg, #f8fafc);
+        border: 1px solid var(--surface-border, #e2e8f0);
+        border-radius: 14px;
+        padding: 0.75rem;
+        text-align: center;
+    }
+
+    .career-poster-img {
+        max-height: 72vh;
+        width: auto;
+        max-width: 100%;
+        border-radius: 10px;
+        object-fit: contain;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    .career-detail-meta-box {
+        background: var(--brand-periwinkle-soft, #eef2ff);
+        border: 1px solid var(--brand-periwinkle-border, #e0e7ff);
+        border-radius: 14px;
+        padding: 1rem 1.25rem;
+    }
+
+    .career-detail-list li {
+        margin-bottom: 0.45rem;
+        color: var(--text-secondary, #475569);
+    }
+
+    [data-bs-theme="dark"] .career-table thead th {
+        color: #c7d2fe;
+    }
+
+    [data-bs-theme="dark"] .career-table tbody tr:hover {
+        background-color: rgba(99, 102, 241, 0.08);
+    }
+</style>
+
+<!-- Page Header -->
+<section class="page-header-banner">
+    <div class="container text-center">
+        <span class="badge-pill-soft mb-3"><i class="bi bi-briefcase-fill text-indigo"></i> Join Our Growing Team</span>
+        <h1 class="display-5 fw-bold font-heading mb-2">Career Opportunities</h1>
+        <p class="lead text-secondary max-w-2xl mx-auto mb-0">
+            Be a part of ZamZam Trims (BD) Limited and build a rewarding career in Bangladesh's premier apparel accessories and trims manufacturing industry.
+        </p>
+    </div>
+</section>
+
+<!-- Available Jobs Section -->
+<section class="section-padding bg-light" id="careerSection" data-api-base-url="@apiBaseUrl">
+    <div class="container">
+        <div class="career-table-card">
+            <!-- Toolbar: Title, Search & Department Filter -->
+            <div class="career-table-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <h4 class="font-heading fw-bold mb-1">Available Job Openings</h4>
+                    <p class="text-secondary small mb-0">
+                        Showing <span id="careerJobCount" class="fw-bold text-indigo">0</span> open position(s)
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="input-group input-group-sm" style="width: 240px;">
+                        <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="careerSearchInput" class="form-control border-start-0" placeholder="Search job title..." />
+                    </div>
+                    <select id="careerDeptFilter" class="form-select form-select-sm" style="width: 190px;">
+                        <option value="">All Departments</option>
+                        <option value="Marketing & Sales">Marketing &amp; Sales</option>
+                        <option value="Production">Production</option>
+                        <option value="Quality Assurance">Quality Assurance</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Jobs Table -->
+            <div class="table-responsive">
+                <table class="table career-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 60px;">#</th>
+                            <th>Position &amp; Department</th>
+                            <th>Experience</th>
+                            <th>Location</th>
+                            <th>Salary</th>
+                            <th>Deadline</th>
+                            <th class="text-end" style="min-width: 280px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="careerJobsTableBody">
+                        <!-- Populated dynamically via JS (ready for API integration) -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 1. Job Details Preview Modal -->
+<div class="modal fade" id="jobDetailsModal" tabindex="-1" aria-labelledby="jobDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header modal-header-theme text-white p-4">
+                <div>
+                    <span class="badge bg-white bg-opacity-25 rounded-pill px-3 py-1 mb-2 small" id="detailJobDepartment">Department</span>
+                    <h4 class="modal-title font-heading fw-bold text-white mb-0" id="jobDetailsModalLabel">Job Title</h4>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <!-- Key Summary Strip -->
+                <div class="career-detail-meta-box mb-4">
+                    <div class="row g-3 small">
+                        <div class="col-sm-6 col-md-3">
+                            <span class="text-muted d-block">Employment Type</span>
+                            <strong class="text-dark" id="detailJobType">Full Time</strong>
+                        </div>
+                        <div class="col-sm-6 col-md-3">
+                            <span class="text-muted d-block">Experience</span>
+                            <strong class="text-dark" id="detailJobExperience">5 - 7 Years</strong>
+                        </div>
+                        <div class="col-sm-6 col-md-3">
+                            <span class="text-muted d-block">Salary</span>
+                            <strong class="text-dark" id="detailJobSalary">Negotiable</strong>
+                        </div>
+                        <div class="col-sm-6 col-md-3">
+                            <span class="text-muted d-block">Deadline</span>
+                            <strong class="text-danger" id="detailJobDeadline">31 Dec 2026</strong>
+                        </div>
+                        <div class="col-12 border-top pt-2 mt-2">
+                            <i class="bi bi-geo-alt-fill text-indigo me-1"></i>
+                            <span class="text-muted">Job Location:</span>
+                            <strong id="detailJobLocation">Dhaka (Factory / Field Based)</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div class="mb-4">
+                    <h6 class="font-heading fw-bold text-uppercase small text-indigo mb-2">Role Overview</h6>
+                    <p class="text-secondary mb-0" id="detailJobSummary"></p>
+                </div>
+
+                <!-- Responsibilities -->
+                <div class="mb-4">
+                    <h6 class="font-heading fw-bold text-uppercase small text-indigo mb-2">Key Responsibilities</h6>
+                    <ul class="career-detail-list ps-3 mb-0" id="detailJobResponsibilities"></ul>
+                </div>
+
+                <!-- Requirements -->
+                <div class="mb-2">
+                    <h6 class="font-heading fw-bold text-uppercase small text-indigo mb-2">Qualifications &amp; Requirements</h6>
+                    <ul class="career-detail-list ps-3 mb-0" id="detailJobRequirements"></ul>
+                </div>
+            </div>
+            <div class="modal-footer border-top p-3 d-flex justify-content-between">
+                <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-career-poster" id="detailViewPosterBtn">
+                        <i class="bi bi-image me-1"></i> View Poster
+                    </button>
+                    <button type="button" class="btn btn-modern-indigo rounded-pill px-4" id="detailApplyBtn">
+                        <i class="bi bi-send-fill me-1"></i> Apply Now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Job Banner (Poster) Preview Modal -->
+<div class="modal fade" id="jobPosterModal" tabindex="-1" aria-labelledby="jobPosterModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header modal-header-theme text-white p-3 px-4">
+                <div>
+                    <h5 class="modal-title font-heading fw-bold text-white mb-0" id="jobPosterModalLabel">
+                        <i class="bi bi-image me-2"></i>Job Circular Poster
+                    </h5>
+                    <small style="color: rgba(255, 255, 255, 0.85);" id="posterJobSubtitle">ZamZam Trims (BD) Limited</small>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 p-md-4">
+                <div class="career-poster-frame">
+                    <img src="" id="jobPosterImage" alt="Job Circular Poster" class="career-poster-img" />
+                </div>
+            </div>
+            <div class="modal-footer border-top p-3 d-flex justify-content-between">
+                <a href="#" id="posterDownloadLink" download class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                    <i class="bi bi-download me-1"></i> Download Poster
+                </a>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-modern-indigo rounded-pill px-4" id="posterApplyBtn">
+                        <i class="bi bi-send-fill me-1"></i> Apply for This Job
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Job Application Modal -->
+<div class="modal fade" id="jobApplyModal" tabindex="-1" aria-labelledby="jobApplyModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header modal-header-theme text-white p-4">
+                <div>
+                    <h4 class="modal-title font-heading fw-bold mb-1 text-white" id="jobApplyModalLabel">
+                        <i class="bi bi-briefcase-fill me-2"></i>Apply for Position
+                    </h4>
+                    <p class="small mb-0" style="color: rgba(255, 255, 255, 0.9);" id="applyJobSubtitle">
+                        Submit your application and CV to our HR &amp; Talent Acquisition team.
+                    </p>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="jobApplicationForm" novalidate>
+                <input type="hidden" id="applyJobId" name="JobId" />
+                <input type="hidden" id="applyJobTitleInput" name="JobTitle" />
+
+                <div class="modal-body p-4 bg-light">
+                    <div id="applyFormAlert" class="alert d-none rounded-3 mb-3 py-2 px-3 small shadow-sm" role="alert"></div>
+
+                    <div class="p-3 rounded-3 bg-white border mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div>
+                            <span class="small text-muted d-block">Applying For</span>
+                            <strong class="font-heading text-indigo" id="applyJobTitleDisplay">Position Name</strong>
+                        </div>
+                        <span class="career-dept-badge" id="applyJobDeptDisplay">Department</span>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" id="applicantName" name="FullName" class="form-control rounded-3" placeholder="e.g. Md. Rafiqul Islam" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Email Address <span class="text-danger">*</span></label>
+                            <input type="email" id="applicantEmail" name="Email" class="form-control rounded-3" placeholder="name@example.com" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Phone / WhatsApp Number <span class="text-danger">*</span></label>
+                            <input type="text" id="applicantPhone" name="Phone" class="form-control rounded-3" placeholder="+880 1XXXXXXXXX" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Years of Experience <span class="text-danger">*</span></label>
+                            <input type="text" id="applicantExperience" name="Experience" class="form-control rounded-3" placeholder="e.g. 6 Years" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Expected Salary (BDT)</label>
+                            <input type="text" id="applicantExpectedSalary" name="ExpectedSalary" class="form-control rounded-3" placeholder="e.g. Negotiable / 65,000" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Portfolio / LinkedIn URL</label>
+                            <input type="url" id="applicantLinkedIn" name="LinkedInUrl" class="form-control rounded-3" placeholder="https://linkedin.com/in/username" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Upload CV / Resume (PDF, DOC, DOCX) <span class="text-danger">*</span></label>
+                            <input type="file" id="applicantCv" name="CvFile" class="form-control rounded-3" accept=".pdf,.doc,.docx" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Cover Letter / Brief Introduction</label>
+                            <textarea id="applicantCoverLetter" name="CoverLetter" rows="3" class="form-control rounded-3" placeholder="Briefly describe your relevant experience in garments trims, accessories, or related industries..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-white p-3 border-top d-flex justify-content-between">
+                    <span class="small text-muted"><i class="bi bi-shield-lock me-1"></i> Your application is confidential.</span>
+                    <div>
+                        <button type="button" class="btn btn-light rounded-pill px-3 me-2" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" id="btnSubmitJobApplication" class="btn btn-modern-indigo rounded-pill px-4">
+                            <i class="bi bi-send-fill me-1"></i> Submit Application
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            // TODO: Replace static jobs array with API fetch when Career API endpoint is ready
+            const availableJobs = [
+                {
+                    id: 1,
+                    title: "Manager, Marketing & Sales",
+                    department: "Marketing & Sales",
+                    employmentType: "Full Time",
+                    experience: "8 - 10 Years",
+                    location: "Dhaka (Factory / Field Based)",
+                    salary: "Negotiable",
+                    deadline: "31 Dec 2026",
+                    posterUrl: "/images/careers/sample-hiring-poster.jpg",
+                    summary: "We are looking for a dynamic and result-driven Manager, Marketing & Sales to lead client acquisition, buying house relationships, and revenue growth across our full range of garment trims and accessories.",
+                    responsibilities: [
+                        "Develop and execute strategic sales plans for woven labels, hang tags, boxes, stickers, and metal trims.",
+                        "Build and maintain strong relationships with RMG factories, buying houses, and international apparel brands.",
+                        "Lead, mentor, and monitor the Marketing & Sales team to achieve monthly and annual targets.",
+                        "Coordinate closely with production and sampling teams to ensure timely delivery and customer satisfaction."
+                    ],
+                    requirements: [
+                        "Bachelor's / Master's degree in Marketing, Business Administration, or a related discipline.",
+                        "8 - 10 years of proven experience in Garments Accessories & Trims marketing and sales.",
+                        "Strong network with RMG merchandising & procurement teams in Bangladesh.",
+                        "Excellent negotiation, communication, and leadership skills."
+                    ]
+                },
+                {
+                    id: 2,
+                    title: "Assistant Manager, Marketing & Sales",
+                    department: "Marketing & Sales",
+                    employmentType: "Full Time",
+                    experience: "5 - 7 Years",
+                    location: "Dhaka (Factory / Field Based)",
+                    salary: "Negotiable",
+                    deadline: "31 Dec 2026",
+                    posterUrl: "/images/careers/sample-hiring-poster.jpg",
+                    summary: "Join our growing commercial team as Assistant Manager, Marketing & Sales to manage key accounts, generate new business leads, and support client servicing for export-oriented apparel manufacturers.",
+                    responsibilities: [
+                        "Manage day-to-day client communication, sample approvals, and order follow-ups.",
+                        "Identify new business opportunities across Dhaka, Gazipur, Savar, and Narayanganj industrial belts.",
+                        "Prepare competitive price quotations in coordination with the estimation department.",
+                        "Track order execution and payment collection milestones."
+                    ],
+                    requirements: [
+                        "Bachelor's degree in Marketing, Textile, or Business.",
+                        "5 - 7 years of hands-on experience in Garments Accessories / Trims sales.",
+                        "Proficiency in MS Office and client relationship management.",
+                        "Self-motivated, target-oriented, and willing to travel for client visits."
+                    ]
+                },
+                {
+                    id: 3,
+                    title: "Production Supervisor (Woven & Care Labels)",
+                    department: "Production",
+                    employmentType: "Full Time",
+                    experience: "4 - 6 Years",
+                    location: "Uttara / Turag, Dhaka (Factory)",
+                    salary: "Negotiable",
+                    deadline: "15 Jan 2027",
+                    posterUrl: "/images/careers/sample-hiring-poster.jpg",
+                    summary: "Oversee daily loom and ultrasonic cutting operations to ensure high-efficiency production, minimal wastage, and export-grade label quality.",
+                    responsibilities: [
+                        "Supervise shift operators on rotary, weaving, and ultrasonic cutting machines.",
+                        "Monitor daily production output against planned buyer delivery schedules.",
+                        "Ensure strict adherence to factory safety and machine maintenance standards."
+                    ],
+                    requirements: [
+                        "Diploma or Bachelor's degree in Textile / Mechanical Engineering or equivalent.",
+                        "4 - 6 years of experience in a garment label / trims manufacturing facility.",
+                        "Strong knowledge of weaving, heat-cut, and ultrasonic finishing processes."
+                    ]
+                },
+                {
+                    id: 4,
+                    title: "Quality Assurance Executive",
+                    department: "Quality Assurance",
+                    employmentType: "Full Time",
+                    experience: "2 - 4 Years",
+                    location: "Uttara / Turag, Dhaka (Factory)",
+                    salary: "Negotiable",
+                    deadline: "20 Jan 2027",
+                    posterUrl: "/images/careers/sample-hiring-poster.jpg",
+                    summary: "Ensure all outgoing trims, hang tags, labels, and packaging products meet international buyer compliance, colorfastness, and AQL inspection standards.",
+                    responsibilities: [
+                        "Conduct in-line and final AQL quality inspections across printing and label lines.",
+                        "Verify Pantone color matching, barcode readability, and wash-care durability.",
+                        "Maintain inspection logs and coordinate corrective actions with production."
+                    ],
+                    requirements: [
+                        "Bachelor's degree or Diploma in Textile / Quality Management.",
+                        "2 - 4 years of QA/QC experience in garments accessories or printing.",
+                        "Familiarity with international buyer compliance and AQL standards."
+                    ]
+                }
+            ];
+
+            const tableBody = document.getElementById("careerJobsTableBody");
+            const jobCountEl = document.getElementById("careerJobCount");
+            const searchInput = document.getElementById("careerSearchInput");
+            const deptFilter = document.getElementById("careerDeptFilter");
+
+            let activeJob = null;
+
+            const detailsModal = new bootstrap.Modal(document.getElementById("jobDetailsModal"));
+            const posterModal = new bootstrap.Modal(document.getElementById("jobPosterModal"));
+            const applyModal = new bootstrap.Modal(document.getElementById("jobApplyModal"));
+
+            function escapeHtml(text) {
+                const div = document.createElement("div");
+                div.textContent = text ?? "";
+                return div.innerHTML;
+            }
+
+            function renderJobs() {
+                const query = (searchInput.value || "").trim().toLowerCase();
+                const dept = deptFilter.value || "";
+
+                const filtered = availableJobs.filter(job => {
+                    const matchesQuery = !query ||
+                        job.title.toLowerCase().includes(query) ||
+                        job.department.toLowerCase().includes(query) ||
+                        job.location.toLowerCase().includes(query);
+                    const matchesDept = !dept || job.department === dept;
+                    return matchesQuery && matchesDept;
+                });
+
+                jobCountEl.textContent = filtered.length;
+
+                if (filtered.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-secondary">
+                                <i class="bi bi-briefcase fs-2 d-block mb-2 text-muted"></i>
+                                No job openings match your search criteria.
+                            </td>
+                        </tr>`;
+                    return;
+                }
+
+                tableBody.innerHTML = filtered.map((job, idx) => `
+                    <tr>
+                        <td class="fw-bold text-secondary">${idx + 1}</td>
+                        <td>
+                            <div class="career-job-title">${escapeHtml(job.title)}</div>
+                            <div class="d-flex flex-wrap gap-2 mt-1">
+                                <span class="career-dept-badge"><i class="bi bi-building"></i> ${escapeHtml(job.department)}</span>
+                                <span class="career-type-badge">${escapeHtml(job.employmentType)}</span>
+                            </div>
+                        </td>
+                        <td><span class="fw-semibold">${escapeHtml(job.experience)}</span></td>
+                        <td class="text-secondary small"><i class="bi bi-geo-alt text-indigo me-1"></i>${escapeHtml(job.location)}</td>
+                        <td><span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 fw-semibold">${escapeHtml(job.salary)}</span></td>
+                        <td class="text-secondary small fw-semibold">${escapeHtml(job.deadline)}</td>
+                        <td class="text-end">
+                            <div class="career-action-group">
+                                <button type="button" class="btn btn-career-preview js-preview-details" data-job-id="${job.id}" title="Preview Job Details">
+                                    <i class="bi bi-eye me-1"></i> Details
+                                </button>
+                                <button type="button" class="btn btn-career-poster js-preview-poster" data-job-id="${job.id}" title="Preview Job Banner / Poster">
+                                    <i class="bi bi-image me-1"></i> Poster
+                                </button>
+                                <button type="button" class="btn btn-career-apply js-apply-job" data-job-id="${job.id}" title="Apply for this position">
+                                    <i class="bi bi-send-fill me-1"></i> Apply
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join("");
+            }
+
+            function findJobById(id) {
+                return availableJobs.find(j => j.id === Number(id)) || null;
+            }
+
+            function openDetailsModal(job) {
+                if (!job) return;
+                activeJob = job;
+
+                document.getElementById("detailJobDepartment").textContent = job.department;
+                document.getElementById("jobDetailsModalLabel").textContent = job.title;
+                document.getElementById("detailJobType").textContent = job.employmentType;
+                document.getElementById("detailJobExperience").textContent = job.experience;
+                document.getElementById("detailJobSalary").textContent = job.salary;
+                document.getElementById("detailJobDeadline").textContent = job.deadline;
+                document.getElementById("detailJobLocation").textContent = job.location;
+                document.getElementById("detailJobSummary").textContent = job.summary;
+
+                document.getElementById("detailJobResponsibilities").innerHTML = job.responsibilities
+                    .map(item => `<li>${escapeHtml(item)}</li>`).join("");
+                document.getElementById("detailJobRequirements").innerHTML = job.requirements
+                    .map(item => `<li>${escapeHtml(item)}</li>`).join("");
+
+                detailsModal.show();
+            }
+
+            function openPosterModal(job) {
+                if (!job) return;
+                activeJob = job;
+
+                const posterUrl = job.posterUrl || "/images/careers/sample-hiring-poster.jpg";
+                document.getElementById("posterJobSubtitle").textContent = `${job.title} — ${job.department}`;
+                document.getElementById("jobPosterImage").src = posterUrl;
+                document.getElementById("posterDownloadLink").href = posterUrl;
+
+                posterModal.show();
+            }
+
+            function openApplyModal(job) {
+                if (!job) return;
+                activeJob = job;
+
+                const form = document.getElementById("jobApplicationForm");
+                const alertEl = document.getElementById("applyFormAlert");
+                form.reset();
+                form.classList.remove("was-validated");
+                alertEl.className = "alert d-none rounded-3 mb-3 py-2 px-3 small shadow-sm";
+                alertEl.textContent = "";
+
+                document.getElementById("applyJobId").value = job.id;
+                document.getElementById("applyJobTitleInput").value = job.title;
+                document.getElementById("applyJobTitleDisplay").textContent = job.title;
+                document.getElementById("applyJobDeptDisplay").textContent = job.department;
+
+                applyModal.show();
+            }
+
+            tableBody.addEventListener("click", function (e) {
+                const detailsBtn = e.target.closest(".js-preview-details");
+                if (detailsBtn) {
+                    openDetailsModal(findJobById(detailsBtn.dataset.jobId));
+                    return;
+                }
+
+                const posterBtn = e.target.closest(".js-preview-poster");
+                if (posterBtn) {
+                    openPosterModal(findJobById(posterBtn.dataset.jobId));
+                    return;
+                }
+
+                const applyBtn = e.target.closest(".js-apply-job");
+                if (applyBtn) {
+                    openApplyModal(findJobById(applyBtn.dataset.jobId));
+                }
+            });
+
+            document.getElementById("detailViewPosterBtn").addEventListener("click", function () {
+                detailsModal.hide();
+                setTimeout(() => openPosterModal(activeJob), 200);
+            });
+
+            document.getElementById("detailApplyBtn").addEventListener("click", function () {
+                detailsModal.hide();
+                setTimeout(() => openApplyModal(activeJob), 200);
+            });
+
+            document.getElementById("posterApplyBtn").addEventListener("click", function () {
+                posterModal.hide();
+                setTimeout(() => openApplyModal(activeJob), 200);
+            });
+
+            document.getElementById("jobApplicationForm").addEventListener("submit", function (e) {
+                e.preventDefault();
+                const form = this;
+                const alertEl = document.getElementById("applyFormAlert");
+
+                if (!form.checkValidity()) {
+                    form.classList.add("was-validated");
+                    alertEl.className = "alert alert-danger rounded-3 mb-3 py-2 px-3 small shadow-sm";
+                    alertEl.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i> Please fill in all required fields and attach your CV.';
+                    return;
+                }
+
+                // TODO: Integrate with Career Application API endpoint
+                const applicantName = document.getElementById("applicantName").value.trim();
+                const jobTitle = document.getElementById("applyJobTitleInput").value;
+
+                alertEl.className = "alert alert-success rounded-3 mb-3 py-2 px-3 small shadow-sm";
+                alertEl.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Thank you, <strong>${escapeHtml(applicantName)}</strong>! Your application for <strong>${escapeHtml(jobTitle)}</strong> has been received.`;
+                form.reset();
+                form.classList.remove("was-validated");
+            });
+
+            searchInput.addEventListener("input", renderJobs);
+            deptFilter.addEventListener("change", renderJobs);
+
+            renderJobs();
+        })();
+    </script>
+}
