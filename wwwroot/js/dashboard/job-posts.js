@@ -137,6 +137,11 @@
         const viewResponsibilitiesEl = document.getElementById("viewJobResponsibilities");
         const viewQualificationsEl = document.getElementById("viewJobQualifications");
 
+        // Poster Viewer Modal elements
+        const posterViewerModalEl = document.getElementById("posterViewerModal");
+        const posterViewerTitleEl = document.getElementById("posterViewerTitle");
+        const posterViewerImgEl = document.getElementById("posterViewerImg");
+
         // Create Modal elements
         const btnOpenCreateModal = document.getElementById("btnOpenCreateJobPostModal");
         const createModalEl = document.getElementById("createJobPostModal");
@@ -289,7 +294,7 @@
                 const posterUrl = resolveImageUrl(apiBaseUrl, item.posterPath);
 
                 const thumbHtml = posterUrl
-                    ? `<img src="${escapeHtml(posterUrl)}" alt="${title}" class="jobpost-thumb" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');" />
+                    ? `<img src="${escapeHtml(posterUrl)}" alt="${title}" class="jobpost-thumb clickable btn-view-poster" data-id="${item.id}" title="Click to view poster" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');" />
                        <div class="jobpost-thumb-fallback d-none"><i class="bi bi-briefcase"></i></div>`
                     : `<div class="jobpost-thumb-fallback"><i class="bi bi-briefcase"></i></div>`;
 
@@ -534,8 +539,32 @@
             });
         }
 
+        function openPosterViewer(id) {
+            const item = state.items.find(x => x.id === id);
+            if (!item || !posterViewerModalEl || !posterViewerImgEl) return;
+
+            const posterUrl = resolveImageUrl(apiBaseUrl, item.posterPath);
+            if (!posterUrl) return;
+
+            if (posterViewerTitleEl) {
+                posterViewerTitleEl.textContent = item.jobTitle || "Job Poster";
+            }
+            posterViewerImgEl.src = posterUrl;
+
+            if (window.bootstrap && window.bootstrap.Modal) {
+                window.bootstrap.Modal.getOrCreateInstance(posterViewerModalEl).show();
+            }
+        }
+
         if (tbodyEl) {
             tbodyEl.addEventListener("click", function (e) {
+                const posterBtn = e.target.closest(".btn-view-poster");
+                if (posterBtn) {
+                    const id = parseInt(posterBtn.getAttribute("data-id"), 10);
+                    if (!isNaN(id)) openPosterViewer(id);
+                    return;
+                }
+
                 const viewBtn = e.target.closest(".btn-view-jobpost");
                 if (viewBtn) {
                     const id = parseInt(viewBtn.getAttribute("data-id"), 10);
