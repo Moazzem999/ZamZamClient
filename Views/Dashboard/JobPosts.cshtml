@@ -238,6 +238,28 @@
         color: #1d4ed8;
     }
 
+    .btn-action-icon.btn-action-edit {
+        border: 1px solid #fde047;
+        color: #ca8a04;
+    }
+
+    .btn-action-icon.btn-action-edit:hover {
+        background-color: #fefce8;
+        border-color: #eab308;
+        color: #a16207;
+    }
+
+    .btn-action-icon.btn-action-delete {
+        border: 1px solid #fca5a5;
+        color: #ef4444;
+    }
+
+    .btn-action-icon.btn-action-delete:hover {
+        background-color: #fff1f2;
+        border-color: #f87171;
+        color: #dc2626;
+    }
+
     /* Card Footer Pagination */
     .jobpost-card-footer {
         background-color: #ffffff;
@@ -507,7 +529,7 @@
                         <th style="min-width: 180px;">EXPERIENCE &amp; SALARY</th>
                         <th style="min-width: 200px;">LOCATION</th>
                         <th style="min-width: 165px;">DEADLINE</th>
-                        <th style="width: 100px;" class="text-end">ACTION</th>
+                        <th style="width: 135px;" class="text-end">ACTION</th>
                     </tr>
                 </thead>
                 <tbody id="jobPostTableBody">
@@ -805,6 +827,168 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Job Post Modal -->
+<div class="modal fade" id="editJobPostModal" tabindex="-1" aria-labelledby="editJobPostModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header border-bottom px-4 py-3 bg-light d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-warning-subtle text-warning p-2 rounded-3 fs-6">
+                        <i class="bi bi-pencil-square"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark m-0" id="editJobPostModalTitle">Edit Job Post</h5>
+                        <small class="text-muted">Update career opportunity details, poster, and requirements</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form id="editJobPostForm" novalidate enctype="multipart/form-data">
+                <input type="hidden" id="editJobPostId" />
+                <div class="modal-body p-4" style="max-height: calc(100vh - 210px); overflow-y: auto;">
+                    <div class="alert alert-danger py-2 px-3 small rounded-3 d-none mb-3" id="editJobPostAlert" role="alert"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label for="editJobTitle" class="form-label fw-semibold small text-dark">Job Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="editJobTitle" placeholder="e.g. Manager, Marketing & Sales" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="editDepartmentId" class="form-label fw-semibold small text-dark">Department <span class="text-danger">*</span></label>
+                            <select class="form-select rounded-3" id="editDepartmentId" required>
+                                <option value="">Select Department</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="editEmploymentTypeId" class="form-label fw-semibold small text-dark">Employment Type <span class="text-danger">*</span></label>
+                            <select class="form-select rounded-3" id="editEmploymentTypeId" required>
+                                <option value="">Select Employment Type</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="editExperience" class="form-label fw-semibold small text-dark">Experience <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="editExperience" placeholder="e.g. 8 - 10 Years" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="editSalary" class="form-label fw-semibold small text-dark">Salary <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="editSalary" placeholder="e.g. Negotiable" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="editJobLocation" class="form-label fw-semibold small text-dark">Job Location <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="editJobLocation" placeholder="e.g. Dhaka (Factory / Field Based)" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="editApplicationDeadline" class="form-label fw-semibold small text-dark">Application Deadline <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control rounded-3" id="editApplicationDeadline" required />
+                        </div>
+
+                        <div class="col-md-12">
+                            <label for="editRoleOverview" class="form-label fw-semibold small text-dark">Role Overview <span class="text-danger">*</span></label>
+                            <textarea class="form-control rounded-3" id="editRoleOverview" rows="3" placeholder="Describe the role overview..." required></textarea>
+                        </div>
+
+                        <!-- Poster Upload -->
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold small text-dark">Job Poster Image</label>
+                            <input type="file" id="editPosterInput" class="d-none" accept="image/*" />
+                            <div class="jobpost-dropzone" id="editPosterDropzone">
+                                <div id="editPosterPlaceholder">
+                                    <i class="bi bi-cloud-arrow-up fs-2 text-primary mb-1 d-block"></i>
+                                    <div class="fw-semibold text-dark small">Click or drag &amp; drop new poster image here</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;">Leave unchanged to keep existing poster</div>
+                                </div>
+                                <div id="editPosterPreviewBox" class="d-none">
+                                    <img id="editPosterPreviewImg" src="" alt="Poster Preview" class="jobpost-dropzone-preview mb-2" />
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <button type="button" class="btn btn-outline-primary btn-sm rounded-3" id="btnChangeEditPoster">
+                                            <i class="bi bi-arrow-repeat me-1"></i> Change
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-3" id="btnRemoveEditPoster">
+                                            <i class="bi bi-trash me-1"></i> Remove New
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Job Responsibilities -->
+                        <div class="col-md-12">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <label class="form-label fw-semibold small text-dark mb-0">Job Responsibilities</label>
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-3 py-1 px-2" id="btnAddEditResponsibility">
+                                    <i class="bi bi-plus-lg me-1"></i>Add Item
+                                </button>
+                            </div>
+                            <div id="editResponsibilitiesList" class="border rounded-3 p-2 bg-light"></div>
+                        </div>
+
+                        <!-- Job Qualifications -->
+                        <div class="col-md-12">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <label class="form-label fw-semibold small text-dark mb-0">Job Qualifications</label>
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-3 py-1 px-2" id="btnAddEditQualification">
+                                    <i class="bi bi-plus-lg me-1"></i>Add Item
+                                </button>
+                            </div>
+                            <div id="editQualificationsList" class="border rounded-3 p-2 bg-light"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top px-4 py-3 bg-light d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-outline-secondary px-4 py-2 rounded-3 fw-semibold" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold d-inline-flex align-items-center gap-2" id="btnSubmitEditJobPost">
+                        <i class="bi bi-check-lg"></i>
+                        <span id="btnSubmitEditJobPostText">Update Job Post</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteJobPostModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-body p-4 text-center">
+                <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger" style="width: 64px; height: 64px; font-size: 1.8rem;">
+                    <i class="bi bi-trash3-fill"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">Delete Job Post?</h5>
+                <p class="text-muted small mb-3">
+                    Are you sure you want to permanently remove this job post? This action cannot be undone.
+                </p>
+
+                <div class="bg-light border rounded-3 p-3 mb-4 text-start">
+                    <div class="fw-bold text-dark small" id="deleteJobPostTargetTitle">—</div>
+                    <div class="text-muted small" id="deleteJobPostTargetDept">—</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">ID: <span id="deleteJobPostTargetId">#0</span></div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-center gap-2">
+                    <button type="button" class="btn btn-outline-secondary px-4 py-2 rounded-3 fw-semibold" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="button" class="btn btn-danger px-4 py-2 rounded-3 fw-semibold d-inline-flex align-items-center gap-2" id="btnConfirmDeleteJobPost">
+                        <i class="bi bi-trash"></i>
+                        <span id="btnConfirmDeleteJobPostText">Delete Job Post</span>
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 </div>

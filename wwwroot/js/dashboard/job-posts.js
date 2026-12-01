@@ -93,6 +93,8 @@
             totalCount: 0,
             totalPages: 1,
             createFile: null,
+            editFile: null,
+            deleteTargetId: null,
             permissions: {
                 isInsert: false,
                 isModify: false,
@@ -170,6 +172,43 @@
         const btnAddQualification = document.getElementById("btnAddQualification");
         const btnSubmitCreate = document.getElementById("btnSubmitCreateJobPost");
         const btnSubmitCreateText = document.getElementById("btnSubmitCreateJobPostText");
+
+        // Edit Modal elements
+        const editModalEl = document.getElementById("editJobPostModal");
+        const editFormEl = document.getElementById("editJobPostForm");
+        const editAlertEl = document.getElementById("editJobPostAlert");
+        const editIdEl = document.getElementById("editJobPostId");
+        const editJobTitleEl = document.getElementById("editJobTitle");
+        const editDepartmentIdEl = document.getElementById("editDepartmentId");
+        const editEmploymentTypeIdEl = document.getElementById("editEmploymentTypeId");
+        const editExperienceEl = document.getElementById("editExperience");
+        const editSalaryEl = document.getElementById("editSalary");
+        const editJobLocationEl = document.getElementById("editJobLocation");
+        const editDeadlineEl = document.getElementById("editApplicationDeadline");
+        const editRoleOverviewEl = document.getElementById("editRoleOverview");
+
+        const editPosterInputEl = document.getElementById("editPosterInput");
+        const editPosterDropzoneEl = document.getElementById("editPosterDropzone");
+        const editPosterPlaceholderEl = document.getElementById("editPosterPlaceholder");
+        const editPosterPreviewBoxEl = document.getElementById("editPosterPreviewBox");
+        const editPosterPreviewImgEl = document.getElementById("editPosterPreviewImg");
+        const btnChangeEditPoster = document.getElementById("btnChangeEditPoster");
+        const btnRemoveEditPoster = document.getElementById("btnRemoveEditPoster");
+
+        const editResponsibilitiesListEl = document.getElementById("editResponsibilitiesList");
+        const btnAddEditResponsibility = document.getElementById("btnAddEditResponsibility");
+        const editQualificationsListEl = document.getElementById("editQualificationsList");
+        const btnAddEditQualification = document.getElementById("btnAddEditQualification");
+        const btnSubmitEdit = document.getElementById("btnSubmitEditJobPost");
+        const btnSubmitEditText = document.getElementById("btnSubmitEditJobPostText");
+
+        // Delete Modal elements
+        const deleteModalEl = document.getElementById("deleteJobPostModal");
+        const deleteTargetTitleEl = document.getElementById("deleteJobPostTargetTitle");
+        const deleteTargetDeptEl = document.getElementById("deleteJobPostTargetDept");
+        const deleteTargetIdEl = document.getElementById("deleteJobPostTargetId");
+        const btnConfirmDelete = document.getElementById("btnConfirmDeleteJobPost");
+        const btnConfirmDeleteText = document.getElementById("btnConfirmDeleteJobPostText");
 
         // ---------- API Helper ----------
         async function apiFetch(url, options = {}) {
@@ -339,6 +378,22 @@
                                         title="View Job Post Details">
                                     <i class="bi bi-eye"></i>
                                 </button>
+                                ${state.permissions.isModify ? `
+                                <button type="button"
+                                        class="btn-action-icon btn-action-edit btn-edit-jobpost"
+                                        data-id="${item.id}"
+                                        title="Edit Job Post">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                                ` : ""}
+                                ${state.permissions.isDelete ? `
+                                <button type="button"
+                                        class="btn-action-icon btn-action-delete btn-delete-jobpost"
+                                        data-id="${item.id}"
+                                        title="Delete Job Post">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                ` : ""}
                             </div>
                         </td>
                     </tr>
@@ -569,6 +624,20 @@
                 if (viewBtn) {
                     const id = parseInt(viewBtn.getAttribute("data-id"), 10);
                     if (!isNaN(id)) openViewModal(id);
+                    return;
+                }
+
+                const editBtn = e.target.closest(".btn-edit-jobpost");
+                if (editBtn) {
+                    const id = parseInt(editBtn.getAttribute("data-id"), 10);
+                    if (!isNaN(id)) openEditModal(id);
+                    return;
+                }
+
+                const deleteBtn = e.target.closest(".btn-delete-jobpost");
+                if (deleteBtn) {
+                    const id = parseInt(deleteBtn.getAttribute("data-id"), 10);
+                    if (!isNaN(id)) openDeleteModal(id);
                 }
             });
         }
@@ -692,24 +761,33 @@
             }
         }
 
-        async function loadDropdownOptions(endpoint, selectEl, placeholder) {
-            if (!selectEl) return;
-            selectEl.innerHTML = `<option value="">Loading...</option>`;
+        async function loadDropdownOptions(endpoint, selectEls, placeholder) {
+            const targets = Array.isArray(selectEls) ? selectEls.filter(Boolean) : [selectEls].filter(Boolean);
+            if (targets.length === 0) return;
+
+            targets.forEach(sel => {
+                sel.innerHTML = `<option value="">Loading...</option>`;
+            });
+
             try {
                 const res = await apiFetch(`${apiBaseUrl}${endpoint}`);
                 const items = Array.isArray(res && res.data) ? res.data : [];
                 let html = `<option value="">${escapeHtml(placeholder)}</option>`;
                 html += items.map(item => `<option value="${item.id}">${escapeHtml(item.name || "")}</option>`).join("");
-                selectEl.innerHTML = html;
+                targets.forEach(sel => {
+                    sel.innerHTML = html;
+                });
             } catch (err) {
-                selectEl.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>`;
+                targets.forEach(sel => {
+                    sel.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>`;
+                });
                 showToast(err.message || `Failed to load ${placeholder.toLowerCase()}.`, true);
             }
         }
 
         function loadCreateDropdowns() {
-            loadDropdownOptions("/api/Dropdown/GetAllDepartment", createDepartmentIdEl, "Select Department");
-            loadDropdownOptions("/api/Dropdown/GetAllEmploymentType", createEmploymentTypeIdEl, "Select Employment Type");
+            loadDropdownOptions("/api/Dropdown/GetAllDepartment", [createDepartmentIdEl, editDepartmentIdEl], "Select Department");
+            loadDropdownOptions("/api/Dropdown/GetAllEmploymentType", [createEmploymentTypeIdEl, editEmploymentTypeIdEl], "Select Employment Type");
         }
 
         if (btnOpenCreateModal && createModalEl) {
@@ -873,6 +951,321 @@
             });
         }
 
+        // ---------- Edit Modal Helpers & Events ----------
+        setupDynamicListEvents(editResponsibilitiesListEl);
+        setupDynamicListEvents(editQualificationsListEl);
+
+        if (btnAddEditResponsibility) {
+            btnAddEditResponsibility.addEventListener("click", function () {
+                addDynamicRow(editResponsibilitiesListEl, "Enter responsibility...");
+            });
+        }
+
+        if (btnAddEditQualification) {
+            btnAddEditQualification.addEventListener("click", function () {
+                addDynamicRow(editQualificationsListEl, "Enter qualification...");
+            });
+        }
+
+        function clearNewEditPoster(existingPosterUrl = "") {
+            state.editFile = null;
+            if (editPosterInputEl) editPosterInputEl.value = "";
+            if (existingPosterUrl) {
+                if (editPosterPreviewImgEl) editPosterPreviewImgEl.src = existingPosterUrl;
+                if (editPosterPlaceholderEl) editPosterPlaceholderEl.classList.add("d-none");
+                if (editPosterPreviewBoxEl) editPosterPreviewBoxEl.classList.remove("d-none");
+            } else {
+                if (editPosterPreviewImgEl) editPosterPreviewImgEl.src = "";
+                if (editPosterPreviewBoxEl) editPosterPreviewBoxEl.classList.add("d-none");
+                if (editPosterPlaceholderEl) editPosterPlaceholderEl.classList.remove("d-none");
+            }
+        }
+
+        function setEditPosterFile(file) {
+            if (!file) return;
+            if (!file.type || !file.type.startsWith("image/")) {
+                showFormAlert(editAlertEl, "Please select a valid image file for the poster.");
+                return;
+            }
+            hideFormAlert(editAlertEl);
+            state.editFile = file;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                if (editPosterPreviewImgEl) editPosterPreviewImgEl.src = ev.target.result;
+                if (editPosterPlaceholderEl) editPosterPlaceholderEl.classList.add("d-none");
+                if (editPosterPreviewBoxEl) editPosterPreviewBoxEl.classList.remove("d-none");
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function formatDateInputValue(isoString) {
+            if (!isoString) return "";
+            const d = new Date(isoString);
+            if (isNaN(d.getTime())) return "";
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, "0");
+            const dd = String(d.getDate()).padStart(2, "0");
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function openEditModal(id) {
+            if (!state.permissions.isModify) {
+                showToast("You do not have permission to update job posts.", true);
+                return;
+            }
+            const item = state.items.find(x => x.id === id);
+            if (!item || !editModalEl) return;
+
+            hideFormAlert(editAlertEl);
+            if (editIdEl) editIdEl.value = String(item.id);
+            if (editJobTitleEl) editJobTitleEl.value = item.jobTitle || "";
+            if (editDepartmentIdEl) editDepartmentIdEl.value = item.departmentId ? String(item.departmentId) : "";
+            if (editEmploymentTypeIdEl) editEmploymentTypeIdEl.value = item.employmentTypeId ? String(item.employmentTypeId) : "";
+            if (editExperienceEl) editExperienceEl.value = item.experience || "";
+            if (editSalaryEl) editSalaryEl.value = item.salary || "";
+            if (editJobLocationEl) editJobLocationEl.value = item.jobLocation || "";
+            if (editDeadlineEl) editDeadlineEl.value = formatDateInputValue(item.applicationDeadline);
+            if (editRoleOverviewEl) editRoleOverviewEl.value = item.roleOverview || "";
+
+            const existingPosterUrl = resolveImageUrl(apiBaseUrl, item.posterPath);
+            editModalEl.dataset.existingPosterUrl = existingPosterUrl || "";
+            clearNewEditPoster(existingPosterUrl);
+
+            if (editResponsibilitiesListEl) {
+                editResponsibilitiesListEl.innerHTML = "";
+                const respList = Array.isArray(item.jobResponsibilities)
+                    ? [...item.jobResponsibilities].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0))
+                    : [];
+                if (respList.length > 0) {
+                    respList.forEach((r, idx) => addDynamicRow(editResponsibilitiesListEl, "Enter responsibility...", r.description || "", r.displayOrder || (idx + 1)));
+                } else {
+                    addDynamicRow(editResponsibilitiesListEl, "Enter responsibility...", "", 1);
+                }
+            }
+
+            if (editQualificationsListEl) {
+                editQualificationsListEl.innerHTML = "";
+                const qualList = Array.isArray(item.jobQualifications)
+                    ? [...item.jobQualifications].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0))
+                    : [];
+                if (qualList.length > 0) {
+                    qualList.forEach((q, idx) => addDynamicRow(editQualificationsListEl, "Enter qualification...", q.description || "", q.displayOrder || (idx + 1)));
+                } else {
+                    addDynamicRow(editQualificationsListEl, "Enter qualification...", "", 1);
+                }
+            }
+
+            if (window.bootstrap && window.bootstrap.Modal) {
+                window.bootstrap.Modal.getOrCreateInstance(editModalEl).show();
+            }
+        }
+
+        if (editPosterDropzoneEl && editPosterInputEl) {
+            editPosterDropzoneEl.addEventListener("click", function (e) {
+                if (e.target.closest("#btnChangeEditPoster") || e.target.closest("#btnRemoveEditPoster")) return;
+                editPosterInputEl.click();
+            });
+
+            editPosterDropzoneEl.addEventListener("dragover", function (e) {
+                e.preventDefault();
+                editPosterDropzoneEl.classList.add("border-primary");
+            });
+
+            editPosterDropzoneEl.addEventListener("dragleave", function () {
+                editPosterDropzoneEl.classList.remove("border-primary");
+            });
+
+            editPosterDropzoneEl.addEventListener("drop", function (e) {
+                e.preventDefault();
+                editPosterDropzoneEl.classList.remove("border-primary");
+                const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                if (file) setEditPosterFile(file);
+            });
+        }
+
+        if (editPosterInputEl) {
+            editPosterInputEl.addEventListener("change", function () {
+                const file = editPosterInputEl.files && editPosterInputEl.files[0];
+                if (file) setEditPosterFile(file);
+            });
+        }
+
+        if (btnChangeEditPoster && editPosterInputEl) {
+            btnChangeEditPoster.addEventListener("click", function (e) {
+                e.stopPropagation();
+                editPosterInputEl.click();
+            });
+        }
+
+        if (btnRemoveEditPoster) {
+            btnRemoveEditPoster.addEventListener("click", function (e) {
+                e.stopPropagation();
+                const existingUrl = (editModalEl && editModalEl.dataset.existingPosterUrl) || "";
+                clearNewEditPoster(existingUrl);
+            });
+        }
+
+        if (editFormEl) {
+            editFormEl.addEventListener("submit", async function (e) {
+                e.preventDefault();
+                if (!state.permissions.isModify) {
+                    showToast("You do not have permission to update job posts.", true);
+                    return;
+                }
+                hideFormAlert(editAlertEl);
+
+                const id = parseInt(editIdEl.value, 10);
+                const jobTitle = (editJobTitleEl.value || "").trim();
+                const departmentId = parseInt(editDepartmentIdEl.value, 10);
+                const employmentTypeId = parseInt(editEmploymentTypeIdEl.value, 10);
+                const experience = (editExperienceEl.value || "").trim();
+                const salary = (editSalaryEl.value || "").trim();
+                const jobLocation = (editJobLocationEl.value || "").trim();
+                const deadlineRaw = (editDeadlineEl.value || "").trim();
+                const roleOverview = (editRoleOverviewEl.value || "").trim();
+                const responsibilities = collectDynamicItems(editResponsibilitiesListEl);
+                const qualifications = collectDynamicItems(editQualificationsListEl);
+
+                if (!Number.isFinite(id) || id <= 0) {
+                    showFormAlert(editAlertEl, "Invalid Job Post ID.");
+                    return;
+                }
+                if (!jobTitle) {
+                    showFormAlert(editAlertEl, "Job Title is required.");
+                    return;
+                }
+                if (!Number.isFinite(departmentId) || departmentId <= 0) {
+                    showFormAlert(editAlertEl, "Please select a Department.");
+                    return;
+                }
+                if (!Number.isFinite(employmentTypeId) || employmentTypeId <= 0) {
+                    showFormAlert(editAlertEl, "Please select an Employment Type.");
+                    return;
+                }
+                if (!experience) {
+                    showFormAlert(editAlertEl, "Experience is required.");
+                    return;
+                }
+                if (!salary) {
+                    showFormAlert(editAlertEl, "Salary is required.");
+                    return;
+                }
+                if (!jobLocation) {
+                    showFormAlert(editAlertEl, "Job Location is required.");
+                    return;
+                }
+                if (!deadlineRaw) {
+                    showFormAlert(editAlertEl, "Application Deadline is required.");
+                    return;
+                }
+                const deadlineDate = new Date(deadlineRaw);
+                if (isNaN(deadlineDate.getTime())) {
+                    showFormAlert(editAlertEl, "Please enter a valid Application Deadline.");
+                    return;
+                }
+                if (!roleOverview) {
+                    showFormAlert(editAlertEl, "Role Overview is required.");
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append("Id", String(id));
+                formData.append("JobTitle", jobTitle);
+                formData.append("DepartmentId", String(departmentId));
+                formData.append("EmploymentTypeId", String(employmentTypeId));
+                formData.append("Experience", experience);
+                formData.append("Salary", salary);
+                formData.append("JobLocation", jobLocation);
+                formData.append("ApplicationDeadline", deadlineDate.toISOString());
+                formData.append("RoleOverview", roleOverview);
+
+                if (state.editFile) {
+                    formData.append("Poster", state.editFile);
+                }
+
+                responsibilities.forEach(item => {
+                    formData.append("JobResponsibilities", JSON.stringify(item));
+                });
+                formData.append("JobResponsibilitiesJson", JSON.stringify(responsibilities));
+
+                qualifications.forEach(item => {
+                    formData.append("JobQualifications", JSON.stringify(item));
+                });
+                formData.append("JobQualificationsJson", JSON.stringify(qualifications));
+
+                btnSubmitEdit.disabled = true;
+                if (btnSubmitEditText) btnSubmitEditText.textContent = "Updating...";
+
+                try {
+                    const res = await apiFetch(`${apiBaseUrl}/api/JobPosts`, {
+                        method: "PUT",
+                        body: formData
+                    });
+                    window.bootstrap.Modal.getOrCreateInstance(editModalEl).hide();
+                    showToast((res && res.message) || "Job post updated successfully.");
+                    loadJobPosts();
+                } catch (err) {
+                    const msg = err.message || "Failed to update job post.";
+                    showFormAlert(editAlertEl, msg);
+                    showToast(msg, true);
+                } finally {
+                    btnSubmitEdit.disabled = false;
+                    if (btnSubmitEditText) btnSubmitEditText.textContent = "Update Job Post";
+                }
+            });
+        }
+
+        // ---------- Delete Modal Helpers & Events ----------
+        function openDeleteModal(id) {
+            if (!state.permissions.isDelete) {
+                showToast("You do not have permission to delete job posts.", true);
+                return;
+            }
+            const item = state.items.find(x => x.id === id);
+            if (!item || !deleteModalEl) return;
+
+            state.deleteTargetId = item.id;
+            if (deleteTargetTitleEl) deleteTargetTitleEl.textContent = item.jobTitle || "Untitled Position";
+            if (deleteTargetDeptEl) deleteTargetDeptEl.textContent = `${item.departmentName || "General"} • ${item.employmentTypeName || "Full-Time"}`;
+            if (deleteTargetIdEl) deleteTargetIdEl.textContent = `#${item.id}`;
+
+            if (window.bootstrap && window.bootstrap.Modal) {
+                window.bootstrap.Modal.getOrCreateInstance(deleteModalEl).show();
+            }
+        }
+
+        if (btnConfirmDelete) {
+            btnConfirmDelete.addEventListener("click", async function () {
+                if (!state.permissions.isDelete) {
+                    showToast("You do not have permission to delete job posts.", true);
+                    return;
+                }
+                if (!state.deleteTargetId) return;
+
+                btnConfirmDelete.disabled = true;
+                if (btnConfirmDeleteText) btnConfirmDeleteText.textContent = "Deleting...";
+
+                try {
+                    const res = await apiFetch(`${apiBaseUrl}/api/JobPosts/${state.deleteTargetId}`, {
+                        method: "DELETE"
+                    });
+                    window.bootstrap.Modal.getOrCreateInstance(deleteModalEl).hide();
+                    showToast((res && res.message) || "Job post deleted successfully.");
+                    if (state.items.length === 1 && state.pageNumber > 1) {
+                        state.pageNumber -= 1;
+                    }
+                    loadJobPosts();
+                } catch (err) {
+                    window.bootstrap.Modal.getOrCreateInstance(deleteModalEl).hide();
+                    showToast(err.message || "Failed to delete job post.", true);
+                } finally {
+                    btnConfirmDelete.disabled = false;
+                    if (btnConfirmDeleteText) btnConfirmDeleteText.textContent = "Delete Job Post";
+                    state.deleteTargetId = null;
+                }
+            });
+        }
+
         // ---------- Permissions ----------
         function applyActionPermissions() {
             if (window.ZamZamPermissions) {
@@ -893,6 +1286,9 @@
                         isDelete: Boolean(perms && perms.isDelete)
                     };
                     applyActionPermissions();
+                    if (state.items.length > 0) {
+                        renderTableRows(state.items);
+                    }
                 }
             });
         }
