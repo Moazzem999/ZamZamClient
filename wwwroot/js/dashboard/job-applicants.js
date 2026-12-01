@@ -685,25 +685,11 @@
             });
         }
 
-        // ---------- Initial Load: Auto-select first Job Post if available ----------
-        async function initPage() {
-            toggleClearButton();
-            toggleJobPostClearButton();
-            setTableViewState("loading");
-
-            try {
-                const res = await apiFetch(`${apiBaseUrl}/api/JobPosts/GetAll?PageNumber=1&PageSize=1`);
-                const items = res && res.data && Array.isArray(res.data.items) ? res.data.items : [];
-                if (items.length > 0) {
-                    selectJobPost(items[0].id, items[0].jobTitle || "");
-                } else {
-                    setTableViewState("select-job");
-                }
-            } catch {
-                setTableViewState("select-job");
-            }
-        }
-
-        initPage();
+        // ---------- Initial Load ----------
+        toggleClearButton();
+        toggleJobPostClearButton();
+        if (paginationNavEl) paginationNavEl.classList.add("d-none");
+        if (countSummaryEl) countSummaryEl.textContent = "Showing 0 to 0 of 0 entries";
+        setTableViewState("select-job");
     });
 })();
