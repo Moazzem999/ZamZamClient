@@ -92,7 +92,7 @@
             jobPostId: null,
             jobPostTitle: "",
             pageNumber: 1,
-            pageSize: 10,
+            pageSize: 50,
             searchTerm: "",
             items: [],
             totalCount: 0,
@@ -514,7 +514,7 @@
             const totalPages = data.totalPages || 1;
             const currentPage = data.pageNumber || 1;
 
-            if (totalPages <= 1) {
+            if (state.totalCount === 0) {
                 paginationNavEl.classList.add("d-none");
                 paginationUlEl.innerHTML = "";
                 return;
@@ -523,9 +523,12 @@
             paginationNavEl.classList.remove("d-none");
             let html = "";
 
+            const hasPrev = Boolean(data.hasPreviousPage) && currentPage > 1;
+            const hasNext = Boolean(data.hasNextPage) && currentPage < totalPages;
+
             html += `
-                <li class="page-item ${data.hasPreviousPage ? "" : "disabled"}">
-                    <button type="button" class="page-link" data-page="${currentPage - 1}" ${data.hasPreviousPage ? "" : "disabled"}>
+                <li class="page-item ${hasPrev ? "" : "disabled"}">
+                    <button type="button" class="page-link" data-page="${currentPage - 1}" ${hasPrev ? "" : "disabled"}>
                         <i class="bi bi-chevron-left"></i>
                     </button>
                 </li>
@@ -547,8 +550,8 @@
             }
 
             html += `
-                <li class="page-item ${data.hasNextPage ? "" : "disabled"}">
-                    <button type="button" class="page-link" data-page="${currentPage + 1}" ${data.hasNextPage ? "" : "disabled"}>
+                <li class="page-item ${hasNext ? "" : "disabled"}">
+                    <button type="button" class="page-link" data-page="${currentPage + 1}" ${hasNext ? "" : "disabled"}>
                         <i class="bi bi-chevron-right"></i>
                     </button>
                 </li>
@@ -659,9 +662,9 @@
         if (btnResetFilters) {
             btnResetFilters.addEventListener("click", function () {
                 if (searchInputEl) searchInputEl.value = "";
-                if (filterPageSizeEl) filterPageSizeEl.value = "10";
+                if (filterPageSizeEl) filterPageSizeEl.value = "50";
                 state.searchTerm = "";
-                state.pageSize = 10;
+                state.pageSize = 50;
                 state.pageNumber = 1;
                 toggleClearButton();
                 loadApplicants();
@@ -671,7 +674,7 @@
         if (filterPageSizeEl) {
             filterPageSizeEl.addEventListener("change", function () {
                 const parsed = parseInt(this.value, 10);
-                state.pageSize = !isNaN(parsed) && parsed > 0 ? parsed : 10;
+                state.pageSize = !isNaN(parsed) && parsed > 0 ? parsed : 50;
                 state.pageNumber = 1;
                 loadApplicants();
             });
