@@ -505,7 +505,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // =============================================================
     // 5. "We Are Hiring Now" Special Hook Pointing to Career Menu
-    //    Shown on Home/Index for 5 seconds only when job openings exist.
+    //    Always shown on Home/Index when job openings exist.
     // =============================================================
     async function initCareerHiringHook() {
         const careerItem = document.getElementById('navCareerItem');
@@ -543,23 +543,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 document.body.appendChild(hookEl);
             }
 
-            // Trigger entrance animation on next frame
+            // Trigger entrance animation on next frame and keep visible
             requestAnimationFrame(() => {
                 requestAnimationFrame(() => {
                     hookEl.classList.add('is-visible');
                 });
             });
-
-            // Stay visible for 5 seconds, then vanish smoothly
-            setTimeout(() => {
-                hookEl.classList.remove('is-visible');
-                hookEl.classList.add('is-vanishing');
-                careerLink.classList.remove('career-hiring-highlight');
-
-                setTimeout(() => {
-                    hookEl.remove();
-                }, 350);
-            }, 5000);
         } catch (err) {
             console.debug('[HomeHiringHook] Skipped hiring hook:', err);
         }
