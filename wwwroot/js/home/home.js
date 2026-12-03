@@ -505,7 +505,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // =============================================================
     // 5. "We Are Hiring Now" Special Hook Pointing to Career Menu
-    //    Shown on Home/Index for 3 seconds only when job openings exist.
+    //    Shown on Home/Index for 5 seconds only when job openings exist.
     // =============================================================
     async function initCareerHiringHook() {
         const careerItem = document.getElementById('navCareerItem');
@@ -534,7 +534,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 ? 'career-hiring-hook'
                 : 'career-hiring-hook career-hiring-hook--mobile';
             hookEl.setAttribute('aria-live', 'polite');
-            hookEl.innerHTML = `<span class="career-hiring-dot" aria-hidden="true"></span><span>We Are Hiring Now</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i>`;
+            hookEl.innerHTML = `<span class="career-hiring-dot" aria-hidden="true"></span><span>We Are Hiring Now</span><i class="bi bi-arrow-down-right career-hiring-arrow" aria-hidden="true"></i>`;
 
             if (isDesktopVisible) {
                 careerItem.appendChild(hookEl);
@@ -550,7 +550,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 });
             });
 
-            // Stay visible for 3 seconds, then vanish smoothly
+            // Stay visible for 5 seconds, then vanish smoothly
             setTimeout(() => {
                 hookEl.classList.remove('is-visible');
                 hookEl.classList.add('is-vanishing');
@@ -559,7 +559,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 setTimeout(() => {
                     hookEl.remove();
                 }, 350);
-            }, 3000);
+            }, 5000);
         } catch (err) {
             console.debug('[HomeHiringHook] Skipped hiring hook:', err);
         }
