@@ -104,8 +104,8 @@
                                 Machineries
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["Action"]?.ToString() == "Career" ? "active" : "")" asp-controller="Home" asp-action="Career">
+                        <li class="nav-item position-relative" id="navCareerItem">
+                            <a class="nav-link @(ViewContext.RouteData.Values["Action"]?.ToString() == "Career" ? "active" : "")" id="navCareerLink" asp-controller="Home" asp-action="Career">
                                 Career
                             </a>
                         </li>

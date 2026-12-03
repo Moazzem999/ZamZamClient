@@ -502,4 +502,68 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     }
+
+    // =============================================================
+    // 5. "We Are Hiring Now" Special Hook Pointing to Career Menu
+    //    Shown on Home/Index for 3 seconds only when job openings exist.
+    // =============================================================
+    async function initCareerHiringHook() {
+        const careerItem = document.getElementById('navCareerItem');
+        const careerLink = document.getElementById('navCareerLink');
+        if (!careerItem || !careerLink) return;
+
+        try {
+            const response = await fetch(`${apiBaseUrl}/api/JobPosts/GetAllForDisplay`, {
+                method: 'GET',
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-cache'
+            });
+
+            if (!response.ok) return;
+
+            const result = await response.json();
+            if (result && result.succeeded === false) return;
+
+            const rows = Array.isArray(result?.data) ? result.data : (Array.isArray(result) ? result : []);
+            if (rows.length === 0) return;
+
+            const isDesktopVisible = careerLink.offsetParent !== null;
+            const hookEl = document.createElement('a');
+            hookEl.href = careerLink.getAttribute('href') || '/Home/Career';
+            hookEl.className = isDesktopVisible
+                ? 'career-hiring-hook'
+                : 'career-hiring-hook career-hiring-hook--mobile';
+            hookEl.setAttribute('aria-live', 'polite');
+            hookEl.innerHTML = `<span class="career-hiring-dot" aria-hidden="true"></span><span>We Are Hiring Now</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i>`;
+
+            if (isDesktopVisible) {
+                careerItem.appendChild(hookEl);
+                careerLink.classList.add('career-hiring-highlight');
+            } else {
+                document.body.appendChild(hookEl);
+            }
+
+            // Trigger entrance animation on next frame
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    hookEl.classList.add('is-visible');
+                });
+            });
+
+            // Stay visible for 3 seconds, then vanish smoothly
+            setTimeout(() => {
+                hookEl.classList.remove('is-visible');
+                hookEl.classList.add('is-vanishing');
+                careerLink.classList.remove('career-hiring-highlight');
+
+                setTimeout(() => {
+                    hookEl.remove();
+                }, 350);
+            }, 3000);
+        } catch (err) {
+            console.debug('[HomeHiringHook] Skipped hiring hook:', err);
+        }
+    }
+
+    initCareerHiringHook();
 });
